@@ -5,8 +5,9 @@ app_description = "Luxury hardware foreign trade & subcontracting ERPNext extens
 app_email = "it@deheng.local"
 app_license = "GPL-3.0"
 
-# 持久化注入 Apple HIG 极简美学样式（随 App 安装自动生效）
+# 持久化注入 Apple HIG 极简美学样式与二级表单精简联动脚本（随 App 安装自动生效）
 app_include_css = "/assets/deheng_ai_erp/css/deheng_apple_hig.css"
+app_include_js = "/assets/deheng_ai_erp/js/deheng_apple_hig.js"
 
 fixtures = [
     {

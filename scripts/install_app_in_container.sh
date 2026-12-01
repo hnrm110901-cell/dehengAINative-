@@ -17,11 +17,12 @@ for c in deheng-erpnext-backend-1 deheng-erpnext-queue-short-1 deheng-erpnext-qu
   fi
 done
 
-echo "==> 2. 确保 apps.txt 包含 deheng_ai_erp 并同步静态 CSS 资产到 frontend..."
+echo "==> 2. 确保 apps.txt 包含 deheng_ai_erp 并同步静态 CSS/JS 资产到 frontend..."
 docker exec deheng-erpnext-backend-1 bash -c 'grep -qx "deheng_ai_erp" /home/frappe/frappe-bench/sites/apps.txt || echo "deheng_ai_erp" >> /home/frappe/frappe-bench/sites/apps.txt'
-docker exec deheng-erpnext-backend-1 bash -c 'mkdir -p /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/css && cp /home/frappe/frappe-bench/apps/deheng_ai_erp/deheng_ai_erp/public/css/deheng_apple_hig.css /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/css/deheng_apple_hig.css'
-docker exec deheng-erpnext-frontend-1 bash -c 'mkdir -p /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/css'
+docker exec deheng-erpnext-backend-1 bash -c 'mkdir -p /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/css /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/js && cp /home/frappe/frappe-bench/apps/deheng_ai_erp/deheng_ai_erp/public/css/deheng_apple_hig.css /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/css/deheng_apple_hig.css && cp /home/frappe/frappe-bench/apps/deheng_ai_erp/deheng_ai_erp/public/js/deheng_apple_hig.js /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/js/deheng_apple_hig.js'
+docker exec deheng-erpnext-frontend-1 bash -c 'mkdir -p /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/css /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/js'
 docker cp "$APP_SRC/deheng_ai_erp/public/css/deheng_apple_hig.css" deheng-erpnext-frontend-1:/home/frappe/frappe-bench/sites/assets/deheng_ai_erp/css/deheng_apple_hig.css
+docker cp "$APP_SRC/deheng_ai_erp/public/js/deheng_apple_hig.js" deheng-erpnext-frontend-1:/home/frappe/frappe-bench/sites/assets/deheng_ai_erp/js/deheng_apple_hig.js
 
 echo "==> 3. 清理此前临时手工注入的 app.html 标签（由 hooks.py app_include_css 正式接管）..."
 docker exec deheng-erpnext-backend-1 bash -c '
@@ -47,9 +48,10 @@ sleep 4
 
 echo "==> 6. 静态资产与服务健康验证..."
 CSS_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:18080/assets/deheng_ai_erp/css/deheng_apple_hig.css)
+JS_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:18080/assets/deheng_ai_erp/js/deheng_apple_hig.js)
 APP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:18080/api/method/ping)
-echo "   CSS HTTP: $CSS_CODE | API ping HTTP: $APP_CODE"
-if [ "$CSS_CODE" != "200" ] || [ "$APP_CODE" != "200" ]; then
+echo "   CSS HTTP: $CSS_CODE | JS HTTP: $JS_CODE | API ping HTTP: $APP_CODE"
+if [ "$CSS_CODE" != "200" ] || [ "$JS_CODE" != "200" ] || [ "$APP_CODE" != "200" ]; then
   echo "ERROR: health check failed!"
   exit 1
 fi

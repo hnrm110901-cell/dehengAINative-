@@ -3,23 +3,89 @@ from frappe.model.document import Document
 from frappe.utils import flt, formatdate
 
 
+PROCESS_FALLBACK_WAREHOUSE = {
+    "电镀": "委外-万景通电镀加工",
+    "电抛": "委外-万景通电镀加工",
+    "CNC": "委外-金艺CNC加工",
+    "磨光/抛光": "委外-钟俊元打磨加工",
+    "烧焊": "委外-创达激光烧焊",
+    "激光/蚀刻": "委外-创达激光烧焊",
+}
+
+
 class QuickSubcontractFlow(Document):
     def validate(self):
         if flt(self.qty) <= 0:
             frappe.throw("发外/收回数量必须大于 0")
-        self.amount = flt(self.qty) * flt(self.unit_price)
+        self.amount = round(flt(self.qty) * flt(self.unit_price), 2)
+        if self.direction == "收回":
+            self._warn_if_over_received()
 
     def on_submit(self):
         self._create_standard_stock_entry()
         self._refresh_sales_order_progress()
 
+    def on_cancel(self):
+        """取消冲红：若关联 Stock Entry 已过账则同步取消，并回刷订单进度。"""
+        if self.linked_stock_entry and frappe.db.exists("Stock Entry", self.linked_stock_entry):
+            se = frappe.get_doc("Stock Entry", self.linked_stock_entry)
+            if se.docstatus == 1:
+                se.flags.ignore_permissions = True
+                se.cancel()
+            elif se.docstatus == 0:
+                frappe.delete_doc("Stock Entry", se.name, ignore_permissions=True)
+        self._refresh_sales_order_progress()
+
+    def _warn_if_over_received(self):
+        """收回超发提醒：统计同订单同子件同供应商历史发出 vs 收回，防止外协厂虚报数量。"""
+        rows = frappe.db.sql(
+            """
+            SELECT direction, COALESCE(SUM(qty), 0) AS total_qty
+            FROM `tabQuick Subcontract Flow`
+            WHERE sales_order = %s AND component_item = %s AND supplier = %s
+              AND docstatus = 1 AND name != %s
+            GROUP BY direction
+            """,
+            (self.sales_order, self.component_item, self.supplier, self.name or ""),
+            as_dict=True,
+        )
+        totals = {r.direction: flt(r.total_qty) for r in rows}
+        issued = totals.get("发出", 0.0)
+        received_after = totals.get("收回", 0.0) + flt(self.qty)
+        if issued > 0 and received_after > issued:
+            frappe.msgprint(
+                f"超收提醒：订单 {self.sales_order} 子件 {self.component_item} 累计发往 {self.supplier} {issued:g} 件，"
+                f"本次收回后累计收回将达 {received_after:g} 件，请核对实物送货单。",
+                title="外协超收预警",
+                indicator="orange",
+            )
+
+    def _resolve_warehouses(self):
+        wip_name = "三楼打磨在制仓" if self.process_type == "磨光/抛光" else "一楼机加在制仓"
+        wip_wh = (
+            frappe.db.get_value("Warehouse", {"company": self.company, "warehouse_name": wip_name})
+            or frappe.db.get_value("Warehouse", {"company": self.company, "warehouse_name": "一楼机加在制仓"})
+            or frappe.db.get_value("Warehouse", {"company": self.company, "warehouse_name": "Work In Progress"})
+        )
+
+        vendor_candidates = [
+            f"委外-{self.supplier}",
+            PROCESS_FALLBACK_WAREHOUSE.get(self.process_type or "", ""),
+            "委外-通用外协仓",
+            "Goods In Transit",
+        ]
+        vendor_wh = None
+        for cand in vendor_candidates:
+            if not cand:
+                continue
+            vendor_wh = frappe.db.get_value("Warehouse", {"company": self.company, "warehouse_name": cand})
+            if vendor_wh:
+                break
+        return wip_wh, vendor_wh
+
     def _create_standard_stock_entry(self):
         """后台静默生成 ERPNext 标准 Material Transfer，保持车间仓与外协虚仓账实一致。"""
-        wip_wh = frappe.db.get_value("Warehouse", {"company": self.company, "warehouse_name": "一楼机加在制仓"})
-        vendor_wh = frappe.db.get_value(
-            "Warehouse", {"company": self.company, "warehouse_name": f"委外-{self.supplier}"}
-        ) or frappe.db.get_value("Warehouse", {"company": self.company, "warehouse_name": "委外-通用外协仓"})
-
+        wip_wh, vendor_wh = self._resolve_warehouses()
         if not (wip_wh and vendor_wh):
             frappe.msgprint(
                 f"提示：未找到默认在制仓或外协虚仓，已记录流转流水 {self.name}，请补充仓库配置以启用自动库存调拨。",
@@ -61,7 +127,7 @@ class QuickSubcontractFlow(Document):
             self.db_set("linked_stock_entry", se.name)
 
     def _refresh_sales_order_progress(self):
-        """自动汇总该订单行最近 5 条外协/脱电流水，回写到 Sales Order Item.custom_ai_progress_text。"""
+        """自动汇总该订单行最近 5 条外协流水，回写到 Sales Order Item.custom_ai_progress_text。"""
         recent_flows = frappe.get_all(
             "Quick Subcontract Flow",
             filters={"sales_order": self.sales_order, "parent_item": self.parent_item, "docstatus": 1},
@@ -74,12 +140,16 @@ class QuickSubcontractFlow(Document):
             for f in recent_flows
         ]
         summary = " / ".join(snippets)
+        stage = "在料"
+        if recent_flows:
+            latest = recent_flows[0]
+            stage = "电镀" if latest.process_type == "电镀" else "外协"
         frappe.db.set_value(
             "Sales Order Item",
             {"parent": self.sales_order, "item_code": self.parent_item},
             {
                 "custom_ai_progress_text": summary,
-                "custom_current_stage": "电镀" if self.process_type == "电镀" else "外协",
+                "custom_current_stage": stage,
             },
         )
 
