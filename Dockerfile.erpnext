@@ -1,0 +1,17 @@
+# 德亨五金 AI Native ERPNext v15 生产定制镜像
+# 将官方 frappe/erpnext:v15 与定制应用 deheng_ai_erp（含 Apple HIG CSS/JS）打包为单一不可变镜像
+FROM frappe/erpnext:v15
+
+USER root
+COPY apps/deheng_ai_erp /home/frappe/frappe-bench/apps/deheng_ai_erp
+RUN chown -R frappe /home/frappe/frappe-bench/apps/deheng_ai_erp
+
+USER frappe
+RUN /home/frappe/frappe-bench/env/bin/pip install --no-cache-dir --no-deps --no-build-isolation \
+      -e /home/frappe/frappe-bench/apps/deheng_ai_erp && \
+    mkdir -p /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/css \
+             /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/js && \
+    cp /home/frappe/frappe-bench/apps/deheng_ai_erp/deheng_ai_erp/public/css/deheng_apple_hig.css \
+       /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/css/deheng_apple_hig.css && \
+    cp /home/frappe/frappe-bench/apps/deheng_ai_erp/deheng_ai_erp/public/js/deheng_apple_hig.js \
+       /home/frappe/frappe-bench/sites/assets/deheng_ai_erp/js/deheng_apple_hig.js

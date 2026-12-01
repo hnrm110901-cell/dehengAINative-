@@ -1,0 +1,137 @@
+# 德亨五金 AI Native ERP 生产级一体化编排（ERPNext v15 定制镜像 + AI Gateway + 每日 08:30 早报）
+# 启动命令：docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+
+x-erpnext-image: &erpnext_image
+  build:
+    context: .
+    dockerfile: Dockerfile.erpnext
+  image: deheng-ai-erpnext:v15
+
+services:
+  db:
+    image: mariadb:10.6
+    restart: unless-stopped
+    healthcheck:
+      test: mysqladmin ping -h localhost --password=${DB_ROOT_PASSWORD:-change_me_db_root}
+      interval: 5s
+      retries: 20
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --skip-innodb-read-only-compressed
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change_me_db_root}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change_me_db_root}
+    volumes:
+      - db-data:/var/lib/mysql
+
+  redis-cache:
+    image: redis:6.2-alpine
+    restart: unless-stopped
+
+  redis-queue:
+    image: redis:6.2-alpine
+    restart: unless-stopped
+    volumes:
+      - redis-queue-data:/data
+
+  backend:
+    <<: *erpnext_image
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      redis-cache:
+        condition: service_started
+      redis-queue:
+        condition: service_started
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change_me_db_root}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change_me_db_root}
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+
+  frontend:
+    <<: *erpnext_image
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - websocket
+    command: ["nginx-entrypoint.sh"]
+    environment:
+      BACKEND: backend:8000
+      FRAPPE_SITE_NAME_HEADER: ${SITE_NAME:-erp.deheng.local}
+      SOCKETIO: websocket:9000
+      UPSTREAM_REAL_IP_ADDRESS: 127.0.0.1
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "off"
+      PROXY_READ_TIMEOUT: 120
+      CLIENT_MAX_BODY_SIZE: 50m
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+    ports:
+      - "${ERPNEXT_HTTP_PORT:-8080}:8080"
+
+  websocket:
+    <<: *erpnext_image
+    restart: unless-stopped
+    command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+
+  queue-short:
+    <<: *erpnext_image
+    restart: unless-stopped
+    command: ["bench", "worker", "--queue", "short,default"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+
+  queue-long:
+    <<: *erpnext_image
+    restart: unless-stopped
+    command: ["bench", "worker", "--queue", "long,default,short"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+
+  scheduler:
+    <<: *erpnext_image
+    restart: unless-stopped
+    command: ["bench", "schedule"]
+    volumes:
+      - sites:/home/frappe/frappe-bench/sites
+      - logs:/home/frappe/frappe-bench/logs
+
+  ai-gateway:
+    build:
+      context: ./services/ai_gateway
+    image: deheng-ai-gateway:v1
+    restart: unless-stopped
+    depends_on:
+      - frontend
+      - redis-cache
+    env_file:
+      - .env
+    environment:
+      ERPNEXT_BASE_URL: http://frontend:8080
+      GATEWAY_REDIS_URL: redis://redis-cache:6379/2
+    ports:
+      - "${AI_GATEWAY_PORT:-8001}:8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  db-data:
+  redis-queue-data:
+  sites:
+  logs:

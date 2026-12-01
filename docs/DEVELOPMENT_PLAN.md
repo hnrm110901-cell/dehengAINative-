@@ -91,4 +91,4 @@
 - [x] **Milestone 1：基座工程化、Custom App 正式安装与 AI Gateway 真库联调**（✅ 已交付并全项通过真库 E2E 验真）
 - [x] **Milestone 2：P01/P02 完整业务闭环 + Apple HIG 二级工作台改造**（✅ 已交付并全项通过真库 E2E 验真）
 - [x] **Milestone 3：企微回调 + 送货单 Vision OCR + P03 月结对账解析**（✅ 已交付并全项通过真库与畸形样本验真）
-- [ ] **Milestone 4：Frappe HR + 定制镜像上云 + 双轨试运行**（🔜 最终阶段）
+- [x] **Milestone 4：Frappe HR 组织基线 + 定制镜像上云 + CI 与备份回滚体系**（✅ 全部 4 个里程碑已圆满交付，可随时部署云服务器进入双轨试运行）

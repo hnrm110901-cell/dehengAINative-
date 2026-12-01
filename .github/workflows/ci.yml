@@ -1,0 +1,39 @@
+name: Deheng AI Native ERP CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install AI Gateway dependencies
+        run: pip install -r services/ai_gateway/requirements.txt
+
+      - name: Compile all Python files
+        run: python -m py_compile $(find apps services scripts tests demo -name '*.py')
+
+      - name: Validate all Frappe JSON schemas and fixtures
+        run: |
+          python -c '
+          import glob, json
+          files = glob.glob("apps/**/*.json", recursive=True)
+          assert len(files) >= 7, f"Expected >=7 json files, got {len(files)}"
+          for p in files:
+              json.load(open(p, encoding="utf-8"))
+          print("VALIDATED_JSON_FILES:", len(files))
+          '
+
+      - name: Run AI Gateway unit tests (WeCom Crypt / OCR / P03 Malformed Files)
+        run: python -m unittest discover -s tests -v
