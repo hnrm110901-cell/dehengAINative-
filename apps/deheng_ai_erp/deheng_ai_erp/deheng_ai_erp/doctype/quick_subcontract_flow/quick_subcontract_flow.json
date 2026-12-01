@@ -1,0 +1,145 @@
+{
+  "doctype": "DocType",
+  "name": "Quick Subcontract Flow",
+  "module": "Deheng AI ERP",
+  "is_submittable": 1,
+  "autoname": "naming_series:",
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "流转单号",
+      "fieldtype": "Select",
+      "options": "QSF-.YYYY.-.#####",
+      "default": "QSF-.YYYY.-.#####"
+    },
+    {
+      "fieldname": "company",
+      "label": "主体公司",
+      "fieldtype": "Link",
+      "options": "Company",
+      "reqd": 1
+    },
+    {
+      "fieldname": "sales_order",
+      "label": "销售订单(PO)",
+      "fieldtype": "Link",
+      "options": "Sales Order",
+      "reqd": 1
+    },
+    {
+      "fieldname": "parent_item",
+      "label": "成品编号",
+      "fieldtype": "Link",
+      "options": "Item",
+      "reqd": 1
+    },
+    {
+      "fieldname": "component_item",
+      "label": "发外子件(扣身/底座/C扣等)",
+      "fieldtype": "Link",
+      "options": "Item",
+      "reqd": 1
+    },
+    {
+      "fieldname": "supplier",
+      "label": "外协厂",
+      "fieldtype": "Link",
+      "options": "Supplier",
+      "reqd": 1
+    },
+    {
+      "fieldname": "process_type",
+      "label": "外协工序",
+      "fieldtype": "Select",
+      "options": "电镀\n电抛\n磨光/抛光\nCNC\n烧焊\n激光/蚀刻\n喷砂/喷油\n其他",
+      "reqd": 1
+    },
+    {
+      "fieldname": "surface_spec",
+      "label": "表面/色板要求",
+      "fieldtype": "Link",
+      "options": "Surface Spec"
+    },
+    {
+      "fieldname": "direction",
+      "label": "流转方向",
+      "fieldtype": "Select",
+      "options": "发出\n收回",
+      "reqd": 1
+    },
+    {
+      "fieldname": "flow_date",
+      "label": "发收日期",
+      "fieldtype": "Date",
+      "default": "Today",
+      "reqd": 1
+    },
+    {
+      "fieldname": "expected_return_date",
+      "label": "承诺交回日期",
+      "fieldtype": "Date"
+    },
+    {
+      "fieldname": "qty",
+      "label": "合格/发出数量",
+      "fieldtype": "Float",
+      "reqd": 1
+    },
+    {
+      "fieldname": "unit_price",
+      "label": "外协加工单价(CNY)",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "amount",
+      "label": "本次加工费(CNY)",
+      "fieldtype": "Currency",
+      "read_only": 1
+    },
+    {
+      "fieldname": "delivery_note_photo",
+      "label": "送货单拍照凭证",
+      "fieldtype": "Attach Image"
+    },
+    {
+      "fieldname": "source_channel",
+      "label": "录入渠道",
+      "fieldtype": "Select",
+      "options": "企微AI确认\n网页手工",
+      "default": "企微AI确认"
+    },
+    {
+      "fieldname": "linked_stock_entry",
+      "label": "关联标准库存调拨单",
+      "fieldtype": "Link",
+      "options": "Stock Entry",
+      "read_only": 1
+    },
+    {
+      "fieldname": "remarks",
+      "label": "备注",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1
+    },
+    {
+      "role": "Manufacturing User",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1
+    }
+  ],
+  "creation": "2026-12-01 00:00:00.000000",
+  "modified": "2026-12-01 06:00:00.000000",
+  "modified_by": "Administrator",
+  "owner": "Administrator"
+}

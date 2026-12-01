@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>德亨五金｜财务业务一体化 AI Native 操作系统（离线演示版）</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #e5e7eb;
+      --text: #111827;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --success: #059669;
+      --success-bg: #ecfdf5;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 256px; background: #0f172a; color: #e2e8f0;
+      display: flex; flex-direction: column; padding: 20px 14px; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 18px; border-bottom: 1px solid #1e293b; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 9px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 15px;
+    }
+    .brand-title { font-weight: 700; font-size: 15px; color: #fff; }
+    .brand-sub { font-size: 11px; color: #94a3b8; }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; margin-top: 16px; flex: 1; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px; width: 100%; border: none;
+      background: transparent; color: #cbd5e1; padding: 10px 12px; border-radius: 8px;
+      cursor: pointer; text-align: left; font-size: 14px; transition: background 0.15s;
+    }
+    .nav-item:hover { background: #1e293b; color: #fff; }
+    .nav-item.active { background: #2563eb; color: #fff; font-weight: 600; }
+    .nav-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: 0.75; }
+    .badge-pill {
+      margin-left: auto; background: #ef4444; color: #fff;
+      font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+    }
+    .sidebar-footer { margin-top: auto; padding-top: 14px; border-top: 1px solid #1e293b; }
+    .guard-box { background: #1e293b; border-radius: 8px; padding: 10px 12px; font-size: 12px; }
+    .guard-title { font-weight: 600; color: #93c5fd; margin-bottom: 6px; }
+    .guard-item { color: #cbd5e1; margin: 3px 0; }
+
+    .main-area { flex: 1; min-width: 0; padding: 20px 26px 40px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+    .page-title { margin: 0; font-size: 20px; font-weight: 700; }
+    .page-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .topbar-controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .select-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+    select, input[type="search"], input[type="text"], input[type="number"] {
+      border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; background: #fff; color: var(--text); font-size: 13px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 15px 16px; }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-value { font-size: 23px; font-weight: 700; margin: 5px 0 3px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .kpi-value.danger { color: var(--danger); }
+    .kpi-value.success { color: var(--success); }
+    .kpi-value.warn { color: var(--warn); }
+
+    .two-col { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+    .wecom-layout { display: grid; grid-template-columns: 1.35fr 1fr; gap: 16px; }
+    @media (max-width: 1080px) { .two-col, .wecom-layout { grid-template-columns: 1fr; } }
+
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .card-header h2 { margin: 0; font-size: 15px; font-weight: 700; }
+
+    .bar-chart { display: flex; align-items: flex-end; gap: 14px; height: 205px; padding: 10px 6px 6px; border-bottom: 1px solid var(--border); }
+    .bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .bar-pair { display: flex; align-items: flex-end; gap: 4px; width: 100%; justify-content: center; height: 155px; }
+    .bar { width: 22px; border-radius: 4px 4px 0 0; }
+    .bar.rev { background: #3b82f6; }
+    .bar.rev.loss { background: #ef4444; }
+    .bar.sub { background: #f59e0b; }
+    .bar-label { font-size: 12px; color: var(--muted); }
+    .bar-val { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .chart-legend { display: flex; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+    .legend-box { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+    .legend-box.blue { background: #3b82f6; }
+    .legend-box.amber { background: #f59e0b; }
+    .legend-box.red { background: #ef4444; }
+
+    .cost-bars { display: flex; flex-direction: column; gap: 9px; margin-top: 8px; }
+    .cost-row { display: grid; grid-template-columns: 110px 1fr 110px; align-items: center; gap: 10px; font-size: 13px; }
+    .cost-track { height: 10px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+    .cost-fill { height: 100%; border-radius: 999px; }
+
+    .briefing-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 7px 10px; border-radius: 7px; background: #f8fafc; margin-bottom: 6px; font-size: 13px;
+    }
+    .table-wrap { overflow-x: auto; }
+    .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .data-table th, .data-table td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .data-table th { background: #f8fafc; font-weight: 600; color: #374151; white-space: nowrap; }
+    .data-table tr:hover td { background: #f9fafb; }
+    .data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .progress-cell { max-width: 300px; font-size: 12px; color: #374151; line-height: 1.45; }
+
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .tag-info { background: #eff6ff; color: #1d4ed8; }
+    .tag-danger { background: var(--danger-bg); color: var(--danger); }
+    .tag-warn { background: var(--warn-bg); color: var(--warn); }
+    .tag-success { background: var(--success-bg); color: var(--success); }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    .toolbar-left, .toolbar-right, .stage-pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill { border: 1px solid var(--border); background: #fff; color: #374151; padding: 5px 12px; border-radius: 999px; cursor: pointer; font-size: 13px; }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); font-weight: 600; }
+
+    .btn { border: none; border-radius: 7px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { opacity: 0.92; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-ghost { background: #f1f5f9; color: #334155; }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    .wecom-chat-card { display: flex; flex-direction: column; min-height: 570px; }
+    .preset-bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+    .preset-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #1e293b; padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .preset-btn:hover { background: #eff6ff; border-color: #93c5fd; color: #1d4ed8; }
+    .chat-messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 12px; max-height: 380px; }
+    .chat-bubble { max-width: 88%; padding: 10px 14px; border-radius: 10px; font-size: 13px; white-space: pre-wrap; }
+    .chat-bubble.ai { align-self: flex-start; background: #f1f5f9; color: #0f172a; border: 1px solid #e2e8f0; }
+    .chat-bubble.user { align-self: flex-end; background: #2563eb; color: #fff; }
+    .bubble-meta { font-size: 11px; opacity: 0.72; margin-bottom: 4px; font-weight: 600; }
+    .chat-input-bar { display: flex; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .chat-input-bar input { flex: 1; }
+
+    .wecom-card { border: 1px solid #bfdbfe; background: #f8fafc; border-radius: 10px; padding: 16px; }
+    .wecom-card-title { font-size: 15px; font-weight: 700; color: #1e3a8a; }
+    .wecom-card-sub { font-size: 12px; color: var(--muted); margin: 3px 0 12px; }
+    .kv-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13px; }
+    .kv-row span:first-child { color: var(--muted); }
+    .kv-row span:last-child { font-weight: 600; }
+    .wecom-card-actions { display: flex; gap: 10px; margin-top: 14px; }
+    .wecom-card-actions .btn { flex: 1; }
+
+    .empty-state { padding: 32px 18px; text-align: center; color: var(--muted); font-size: 13px; background: #f8fafc; border-radius: 8px; }
+    .modal-dialog { border: 1px solid var(--border); border-radius: 12px; padding: 0; width: min(560px, 92vw); box-shadow: 0 20px 50px rgba(15, 23, 42, 0.2); }
+    .modal-dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); }
+    .modal-header h3 { margin: 0; font-size: 15px; }
+    .icon-close { border: none; background: transparent; font-size: 16px; cursor: pointer; color: var(--muted); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px 18px; }
+    .form-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #374151; font-weight: 600; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border); background: #f8fafc; }
+
+    .toast { position: fixed; right: 24px; bottom: 24px; background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 8px; font-size: 13px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); z-index: 999; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">DH</div>
+        <div>
+          <div class="brand-title">德亨 AI Native OS</div>
+          <div class="brand-sub">开源 ERPNext + 企微自研 Demo</div>
+        </div>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="dashboard"><span class="nav-dot"></span>经营驾驶舱（多主体）</button>
+        <button class="nav-item" data-tab="weekly-plan"><span class="nav-dot"></span>生产周计划看板</button>
+        <button class="nav-item" data-tab="wecom-ai"><span class="nav-dot"></span>企业微信 AI 助手 <span id="nav-badge-pending" class="badge-pill hidden">0</span></button>
+        <button class="nav-item" data-tab="reconcile"><span class="nav-dot"></span>外协对账 &amp; 出口单证 (P03)</button>
+        <button class="nav-item" data-tab="audit"><span class="nav-dot"></span>AI 门禁与 ERP 单据链</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="guard-box">
+          <div class="guard-title">零服务器离线演示 · 真实数据</div>
+          <div class="guard-item">✓ 对齐 2025 全年 + 2026 H1 损益</div>
+          <div class="guard-item">✓ 对齐《9月生产周计划》原表</div>
+          <div class="guard-item">✓ C-13 客户图稿行级隔离</div>
+          <div class="guard-item">✓ L2 企微确认 / L3 禁止付款报税</div>
+        </div>
+        <button id="btn-reset-demo" class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px;">重置演示数据</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <div>
+          <h1 id="page-title" class="page-title">经营驾驶舱（德亨 + 德瑞斯多主体财务业务一体化）</h1>
+          <div class="page-subtitle">单文件本地可演示版（无需云端服务器）· 所有操作实时持久化在浏览器本地存储</div>
+        </div>
+        <div class="topbar-controls">
+          <label class="select-wrap">
+            <span>法律主体</span>
+            <select id="filter-company">
+              <option value="ALL">集团合并（德亨 + 德瑞斯）</option>
+              <option value="东莞市德亨五金制品有限公司">东莞德亨五金（生产主体）</option>
+              <option value="德瑞斯外贸">德瑞斯（外贸出口退税主体）</option>
+            </select>
+          </label>
+          <label class="select-wrap">
+            <span>事业部</span>
+            <select id="filter-cc">
+              <option value="ALL">全部事业部</option>
+              <option value="铜事业部">铜事业部（机加/冲压/模具）</option>
+              <option value="不锈钢事业部">不锈钢事业部（打磨/外贸）</option>
+            </select>
+          </label>
+        </div>
+      </header>
+
+      <!-- TAB 1: Dashboard -->
+      <section id="tab-dashboard" class="tab-panel active">
+        <div id="kpi-grid" class="kpi-grid"></div>
+        <div class="two-col">
+          <div class="card">
+            <div class="card-header">
+              <h2>2026 上半年月度营收 vs 委外加工费（万元）</h2>
+              <span class="tag tag-info">盈亏平衡线 ≈ 200万/月</span>
+            </div>
+            <div id="pnl-chart" class="bar-chart"></div>
+            <div class="chart-legend">
+              <span><i class="legend-box blue"></i>月度营收（盈利月）</span>
+              <span><i class="legend-box red"></i>月度营收（亏损月）</span>
+              <span><i class="legend-box amber"></i>委外加工费（占营收 39%）</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>2025 全年支出结构诊断（总支出 ¥2,195.1万）</h2>
+              <span class="tag tag-warn">人工 + 外协 + 外购 = 68.2%</span>
+            </div>
+            <div class="cost-bars">
+              <div class="cost-row"><span>人工工资社保</span><div class="cost-track"><div class="cost-fill" style="width:100%;background:#3b82f6;"></div></div><span style="text-align:right;font-weight:600;">¥694.5万 (31.6%)</span></div>
+              <div class="cost-row"><span>60+外协加工</span><div class="cost-track"><div class="cost-fill" style="width:78%;background:#f59e0b;"></div></div><span style="text-align:right;font-weight:600;">¥539.8万 (24.6%)</span></div>
+              <div class="cost-row"><span>30+外购毛胚</span><div class="cost-track"><div class="cost-fill" style="width:38%;background:#8b5cf6;"></div></div><span style="text-align:right;font-weight:600;">¥263.7万 (12.0%)</span></div>
+              <div class="cost-row"><span>厂租水电杂支</span><div class="cost-track"><div class="cost-fill" style="width:64%;background:#64748b;"></div></div><span style="text-align:right;font-weight:600;">¥446.9万 (20.4%)</span></div>
+              <div class="cost-row"><span>铜/钢原材料</span><div class="cost-track"><div class="cost-fill" style="width:17%;background:#10b981;"></div></div><span style="text-align:right;font-weight:600;">¥119.0万 (5.4%)</span></div>
+              <div class="cost-row"><span>耗材/开发运费</span><div class="cost-track"><div class="cost-fill" style="width:19%;background:#94a3b8;"></div></div><span style="text-align:right;font-weight:600;">¥131.2万 (6.0%)</span></div>
+            </div>
+            <div style="margin-top:14px;padding:10px 12px;border-radius:8px;background:#fffbeb;font-size:12px;color:#92400e;">
+              <strong>AI 经营诊断：</strong>2026 H1 委外加工占比从 2025 的 24.6% 进一步飙升至 <strong>39%（428.7万）</strong>，半年废品收入达 32.3 万。首期必须用极简外协流转与脱电扣款把“外协失血口”堵住。
+            </div>
+          </div>
+        </div>
+
+        <div class="two-col" style="margin-top:16px;">
+          <div class="card">
+            <div class="card-header">
+              <h2>高频外协厂绩效与在手余料监控</h2>
+              <span class="tag tag-danger">返电率 ≥ 4% 标红预警</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>外协厂</th><th>工序</th><th class="num">在手余料</th><th class="num">30天返电率</th><th class="num">月均加工费</th><th>操作</th></tr>
+                </thead>
+                <tbody id="supplier-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>每日 08:30 企业微信 AI 异常晨报（L0 只读）</h2>
+              <span class="tag tag-info">自动推送总经办/生管</span>
+            </div>
+            <div id="morning-briefing"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Weekly Plan -->
+      <section id="tab-weekly-plan" class="tab-panel">
+        <div class="card">
+          <div class="toolbar">
+            <div class="stage-pills" id="stage-filters">
+              <button class="pill active" data-stage="ALL">全部订单</button>
+              <button class="pill" data-stage="超期">🔴 仅看超期</button>
+              <button class="pill" data-stage="电镀">电镀</button>
+              <button class="pill" data-stage="外协">外协</button>
+              <button class="pill" data-stage="三楼">三楼打磨</button>
+              <button class="pill" data-stage="一楼">一楼机加</button>
+            </div>
+            <div class="toolbar-right">
+              <input id="plan-search" type="search" placeholder="搜索 PO / 产品编号 / 客户码 / 外协厂..." />
+              <button id="btn-open-manual" class="btn btn-primary">+ 录入子件发外/收回</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>主体 / 客户</th><th>PO 号</th><th>产品编号 / 名称</th><th>色板与 H03 封样门禁</th>
+                  <th class="num">订单 / 未出</th><th>回复交期</th><th>状态</th>
+                  <th>订单进度（自动汇总）</th><th class="num">实时毛利率</th><th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="weekly-plan-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: WeCom AI -->
+      <section id="tab-wecom-ai" class="tab-panel">
+        <div class="wecom-layout">
+          <div class="card wecom-chat-card">
+            <div class="card-header">
+              <h2>企业微信工作台 · 德亨 AI Native 助手</h2>
+              <select id="wecom-persona">
+                <option value="石红兵(外协)">身份：石红兵（外协/采购）</option>
+                <option value="李霞(外贸经理)">身份：李霞（外贸经理）</option>
+                <option value="黄俏珍(财务)">身份：黄俏珍（财务）</option>
+              </select>
+            </div>
+            <div class="preset-bar">
+              <button class="preset-btn" data-user="石红兵(外协)" data-msg="📷 [送货单拍照] 万景通电镀回 P09055 的 DH00159 脚钉 500个，其中 35个起泡不良退回去脱电，单价1.8元">📷 场景1：送货单拍照 + 脱电返工 (L2)</button>
+              <button class="preset-btn" data-user="石红兵(外协)" data-msg="今天创达送回一批蝴蝶扣底片，大概300多对，单子没写PO号">⚠️ 场景2：缺PO+单位冲突拦截 (TEST-02)</button>
+              <button class="preset-btn" data-user="李霞(外贸经理)" data-msg="客户 505 询价 2000个 18K无铅铜蝴蝶扣，帮我查一下客户 233 专属款的历史报价">⛔ 场景3：跨客户保密隔离拦截 (C-13)</button>
+              <button class="preset-btn" data-user="李霞(外贸经理)" data-msg="客户 505 询价 2000个 18K无铅铜介子，基于公模历史真实成本出报价草稿">💼 场景4：外贸合规报价草稿 (P01/L1)</button>
+            </div>
+            <div id="chat-messages" class="chat-messages">
+              <div class="chat-bubble ai">
+                <div class="bubble-meta">德亨 AI Native 助手 · ERPNext MCP 门禁已就绪</div>
+                点击上方任意 4 个真实场景按钮，或直接输入语音/文字（如：<strong>创达烧焊回 PO125301 的 DH00241 底片 600个，其中 20个不良退返工，单价2.5元</strong>）。所有写入动作必须经右侧企微审批卡片人工确认。
+              </div>
+            </div>
+            <form id="chat-form" class="chat-input-bar">
+              <input id="chat-input" type="text" placeholder="输入外协发收语音文本或外贸询价指令..." autocomplete="off" />
+              <button type="submit" class="btn btn-primary">发送</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>企业微信交互审批卡片（L2 门禁）</h2>
+              <span class="tag tag-info">幂等防重写回</span>
+            </div>
+            <div id="approval-card-container">
+              <div class="empty-state">点击左侧「场景1」，即可看到 AI 生成的企微 L2 审批卡片；点击【确认入账】后，ERPNext 库存调拨、周计划进度、外协不良率与月结扣款将全部实时联动更新。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Reconcile & Export Docs (P03) -->
+      <section id="tab-reconcile" class="tab-panel">
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <label class="select-wrap">
+                <span>选择月结外协厂</span>
+                <select id="reconcile-supplier"></select>
+              </label>
+              <button id="btn-run-reconcile" class="btn btn-primary">运行 AI 外协月结差异比对 (P03)</button>
+            </div>
+            <div class="toolbar-right">
+              <button id="btn-create-pinv" class="btn btn-success hidden">财务复核：生成 ERPNext 应付发票草稿 (L1)</button>
+            </div>
+          </div>
+          <div id="reconcile-result">
+            <div class="empty-state">选择外协厂（推荐「万景通电镀加工」或「明远电镀加工」）并点击运行，体验 AI 自动抓出“多报数量 + 漏扣脱电不良款”。</div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header">
+            <h2>德瑞斯外贸｜出口单证三单勾稽核对（箱单 / 发票 / 报关单 / 收汇 · 2026 退税新规）</h2>
+            <button id="btn-run-export-check" class="btn btn-ghost btn-sm">一键核验 PO125301 出口单证链</button>
+          </div>
+          <div id="export-check-result" class="kpi-sub">点击右上角按钮，演示 AI 自动核对德瑞斯出口单证的币种、净毛重、数量与品名差异（严守 L3 禁区：只出核验底稿，绝不自动报关或报税）。</div>
+        </div>
+      </section>
+
+      <!-- TAB 5: Audit & ERPNext Chain -->
+      <section id="tab-audit" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <h2>AI Task Audit Log（全链路门禁、幂等键与 ERPNext 写回映射）</h2>
+            <span class="tag tag-info">与 ERPNext Custom App 1:1 对应</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr><th>审计单号</th><th>时间</th><th>智能体 / 级别</th><th>触发人</th><th>指令摘要</th><th>状态</th><th>审批人</th><th>ERPNext 目标单据</th></tr>
+              </thead>
+              <tbody id="audit-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="two-col" style="margin-top:16px;">
+          <div class="card">
+            <div class="card-header"><h2>极简外协流转 → 自动生成标准 Stock Entry</h2></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>流转单号</th><th>PO / 子件</th><th>外协厂 / 方向</th><th class="num">数量</th><th>标准调拨单</th></tr></thead>
+                <tbody id="flows-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2>不良脱电 / 返电扣款台账</h2></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>返工单号</th><th>PO / 外协厂</th><th class="num">不良数</th><th>处置</th><th class="num">应扣款</th></tr></thead>
+                <tbody id="reworks-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="manual-dialog" class="modal-dialog">
+    <form id="manual-form" method="dialog">
+      <div class="modal-header">
+        <h3>录入极简子件外协流转单（静默生成 ERPNext Stock Entry）</h3>
+        <button type="button" id="btn-close-modal" class="icon-close">✕</button>
+      </div>
+      <div class="form-grid">
+        <label>订单 PO 号 <input name="po_no" id="m-po" required /></label>
+        <label>成品编号 <input name="item_code" id="m-item" required /></label>
+        <label>发外子件名称 <input name="component_item" id="m-comp" required /></label>
+        <label>外协厂 <select name="supplier" id="m-supplier" required></select></label>
+        <label>工序 <select name="process_type"><option>电镀</option><option>电抛</option><option>磨光/抛光</option><option>CNC</option><option>烧焊</option><option>激光/蚀刻</option></select></label>
+        <label>方向 <select name="direction"><option value="收回">收回</option><option value="发出">发出</option></select></label>
+        <label>合格/发出数量 <input type="number" name="qty" min="1" value="300" required /></label>
+        <label>加工单价 (CNY) <input type="number" step="0.1" name="unit_price" value="1.8" required /></label>
+        <label>不良/脱电数量 <input type="number" name="defect_qty" min="0" value="0" /></label>
+        <label>不良处置 <select name="defect_disposition"><option>退电镀厂脱电</option><option>退外协返电</option><option>车间内部返工</option><option>报废处理</option></select></label>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="btn-cancel-modal" class="btn btn-ghost">取消</button>
+        <button type="submit" class="btn btn-primary">提交并同步 ERPNext</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const STORAGE_KEY = "DEHENG_AI_NATIVE_ERP_V1";
+    const MONTHLY_PNL = [
+      { month: "2026.01", revenue: 236.31, subcontract: 87.87, net_profit: 14.21 },
+      { month: "2026.02", revenue: 129.44, subcontract: 51.22, net_profit: -17.72 },
+      { month: "2026.03", revenue: 150.00, subcontract: 69.08, net_profit: -58.28 },
+      { month: "2026.04", revenue: 274.35, subcontract: 107.24, net_profit: 53.51 },
+      { month: "2026.05", revenue: 168.38, subcontract: 83.00, net_profit: -43.85 },
+      { month: "2026.06", revenue: 146.97, subcontract: 30.31, net_profit: -41.03 },
+    ];
+
+    function initialSeed() {
+      return {
+        suppliers: [
+          { supplier_name: "万景通电镀加工", process_type: "电镀", received_qty_30d: 8200, defect_qty_30d: 540, defect_rate_30d: 6.18, wip_in_hand_qty: 1950, monthly_billed_amount: 128400 },
+          { supplier_name: "金艺CNC加工", process_type: "CNC", received_qty_30d: 6400, defect_qty_30d: 110, defect_rate_30d: 1.69, wip_in_hand_qty: 860, monthly_billed_amount: 190580 },
+          { supplier_name: "钟俊元打磨加工", process_type: "磨光/抛光", received_qty_30d: 5100, defect_qty_30d: 215, defect_rate_30d: 4.05, wip_in_hand_qty: 1120, monthly_billed_amount: 96400 },
+          { supplier_name: "日升抛光加工", process_type: "磨光/抛光", received_qty_30d: 7300, defect_qty_30d: 180, defect_rate_30d: 2.41, wip_in_hand_qty: 940, monthly_billed_amount: 82409 },
+          { supplier_name: "创达激光烧焊", process_type: "烧焊", received_qty_30d: 4200, defect_qty_30d: 195, defect_rate_30d: 4.44, wip_in_hand_qty: 1539, monthly_billed_amount: 54200 },
+          { supplier_name: "硕讯磨光加工", process_type: "磨光/抛光", received_qty_30d: 4900, defect_qty_30d: 130, defect_rate_30d: 2.58, wip_in_hand_qty: 620, monthly_billed_amount: 75872 },
+          { supplier_name: "明远电镀加工", process_type: "电镀", received_qty_30d: 3800, defect_qty_30d: 310, defect_rate_30d: 7.54, wip_in_hand_qty: 1407, monthly_billed_amount: 68900 },
+        ],
+        orders: [
+          { company: "德瑞斯外贸", cost_center: "不锈钢事业部", customer_code: "233", order_date: "2026-07-10", po_no: "P09055", item_code: "DH00159", item_name: "P1-115脚钉", finish_desc: "F9038=F1613 粗链振纹", approval_scope: "全范围量产封样", order_qty: 1000, delivered_qty: 931, promised_date: "2026-08-05", stage: "电镀", progress_text: "9月5日 脚钉发出万景通电镀加工 69", quoted_revenue_cny: 18500, actual_cost_cny: 15200 },
+          { company: "德瑞斯外贸", cost_center: "铜事业部", customer_code: "233", order_date: "2026-06-22", po_no: "P0489", item_code: "DH00307", item_name: "AT143肩带扣", finish_desc: "F1575=F1414 振纹古金+发黑", approval_scope: "全范围量产封样", order_qty: 910, delivered_qty: 50, promised_date: "2026-09-08", stage: "三楼", progress_text: "转动件在三楼3400 / 9月4日 C扣已回电抛3778", quoted_revenue_cny: 42800, actual_cost_cny: 39600 },
+          { company: "德瑞斯外贸", cost_center: "铜事业部", customer_code: "233", order_date: "2026-06-30", po_no: "P0514", item_code: "DH00283", item_name: "AT144肩带扣", finish_desc: "F1575=F1414 振纹古金+发黑", approval_scope: "全范围量产封样", order_qty: 500, delivered_qty: 0, promised_date: "2026-08-31", stage: "一楼", progress_text: "8月31日 已电镀回325(不良) / 9月3日 下单环距C扣550 / 螺丝下单—楼550", quoted_revenue_cny: 26000, actual_cost_cny: 27400 },
+          { company: "德瑞斯外贸", cost_center: "铜事业部", customer_code: "233", order_date: "2026-06-30", po_no: "P0514", item_code: "DH00245", item_name: "FB425针扣", finish_desc: "F1642 黑金（振纹黑金+抹黑油）", approval_scope: "全范围量产封样", order_qty: 100, delivered_qty: 40, promised_date: "2026-09-08", stage: "外协", progress_text: "已组装成品43待验货 / 不良退万景通电镀厂脱电", quoted_revenue_cny: 8600, actual_cost_cny: 9100 },
+          { company: "德瑞斯外贸", cost_center: "不锈钢事业部", customer_code: "237", order_date: "2026-07-15", po_no: "PO1000608", item_code: "DM070", item_name: "15MM单管磁扣", finish_desc: "OKZ 把金色（按色板）（磨光胚待确认）", approval_scope: "仅外观确认", order_qty: 6000, delivered_qty: 0, promised_date: "2026-08-29", stage: "电镀", progress_text: "9月2日 壳发电镀7700 / 9月3日 底片公扣发电镀20串(4200) / 创达烧焊3200", quoted_revenue_cny: 78000, actual_cost_cny: 69500 },
+          { company: "德瑞斯外贸", cost_center: "不锈钢事业部", customer_code: "EJ", order_date: "2026-07-11", po_no: "PO125301", item_code: "DH00241", item_name: "蝴蝶扣", finish_desc: "钢色 / 真金色电镀", approval_scope: "全范围量产封样", order_qty: 2238, delivered_qty: 0, promised_date: "2026-09-07", stage: "三楼", progress_text: "9月2日 底片发电镀1126 / 9月5日 面板+底座发创达烧焊525", quoted_revenue_cny: 94000, actual_cost_cny: 81200 },
+          { company: "东莞市德亨五金制品有限公司", cost_center: "铜事业部", customer_code: "505", order_date: "2026-07-30", po_no: "20260730001", item_code: "DH00274", item_name: "介子", finish_desc: "18K 金色 / 无铅铜", approval_scope: "全范围量产封样", order_qty: 1316, delivered_qty: 0, promised_date: "2026-08-25", stage: "外协", progress_text: "9月3日 退明远电镀返电1407 / 电镀成品100", quoted_revenue_cny: 31500, actual_cost_cny: 34200 },
+          { company: "东莞市德亨五金制品有限公司", cost_center: "不锈钢事业部", customer_code: "502于绘", order_date: "2026-07-03", po_no: "CGDD028786", item_code: "DH00092", item_name: "烟管", finish_desc: "PVD 黑色", approval_scope: "全范围量产封样", order_qty: 2200, delivered_qty: 0, promised_date: "2026-08-13", stage: "三楼", progress_text: "8月10日 发长烟管弘盛磨光500 / 8月19日 短烟管发蚀字600", quoted_revenue_cny: 52000, actual_cost_cny: 44800 },
+        ],
+        flows: [
+          { flow_id: "QSF-2026-00101", po_no: "P09055", item_code: "DH00159", component_item: "P1-115脚钉", supplier: "万景通电镀加工", process_type: "电镀", direction: "收回", qty: 880, unit_price: 1.8, linked_stock_entry: "MAT-STE-2026-00412" },
+          { flow_id: "QSF-2026-00102", po_no: "PO1000608", item_code: "DM070", component_item: "磁扣壳体", supplier: "万景通电镀加工", process_type: "电镀", direction: "收回", qty: 3200, unit_price: 1.2, linked_stock_entry: "MAT-STE-2026-00418" },
+          { flow_id: "QSF-2026-00103", po_no: "PO125301", item_code: "DH00241", component_item: "蝴蝶扣底片", supplier: "创达激光烧焊", process_type: "烧焊", direction: "发出", qty: 1000, unit_price: 2.5, linked_stock_entry: "MAT-STE-2026-00421" },
+          { flow_id: "QSF-2026-00104", po_no: "20260730001", item_code: "DH00274", component_item: "无铅铜介子", supplier: "明远电镀加工", process_type: "电镀", direction: "收回", qty: 100, unit_price: 2.2, linked_stock_entry: "MAT-STE-2026-00409" },
+          { flow_id: "QSF-2026-00105", po_no: "P0489", item_code: "DH00307", component_item: "AT143扣身", supplier: "钟俊元打磨加工", process_type: "磨光/抛光", direction: "收回", qty: 1500, unit_price: 3.1, linked_stock_entry: "MAT-STE-2026-00415" },
+        ],
+        reworks: [
+          { rework_id: "RSR-2026-00031", po_no: "P0514", component_item: "AT144肩带扣", supplier: "万景通电镀加工", defect_qty: 325, disposition: "退电镀厂脱电", deduction_amount: 1625 },
+          { rework_id: "RSR-2026-00032", po_no: "20260730001", component_item: "无铅铜介子", supplier: "明远电镀加工", defect_qty: 1407, disposition: "退外协返电", deduction_amount: 4221 },
+        ],
+        audits: [
+          { audit_id: "AIT-2026-00088", created_at: "2026-09-04 16:42", agent_id: "AG-MFG", auth_level: "L2", wecom_user: "石红兵(外协)", raw_input: "拍照送货单：万景通电镀回 P09055 脚钉 880 个", approval_status: "已批准执行", approver: "石红兵(外协)", target_doctype: "Quick Subcontract Flow", target_docname: "QSF-2026-00101" },
+          { audit_id: "AIT-2026-00089", created_at: "2026-09-05 10:15", agent_id: "AG-FIN", auth_level: "L0", wecom_user: "黄俏珍(财务)", raw_input: "核对明远电镀 9 月账单与返电扣款", approval_status: "已批准执行", approver: "系统只读", target_doctype: "Reconciliation Report", target_docname: "REC-2026-09-MY" },
+        ],
+      };
+    }
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      const seed = initialSeed();
+      saveDB(seed);
+      return seed;
+    }
+    function saveDB(db) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+    }
+
+    let DB = loadDB();
+    const ui = { tab: "dashboard", company: "ALL", costCenter: "ALL", stage: "ALL", search: "", pendingDraft: null };
+
+    const esc = (s) => String(s ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    const uid = (p) => `${p}-2026-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+    const nowStr = () => new Date().toISOString().slice(0, 16).replace("T", " ");
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 3200);
+    }
+
+    function commitSubcontract(p, source) {
+      const flowId = uid("QSF");
+      const steId = uid("MAT-STE");
+      DB.flows.unshift({
+        flow_id: flowId, po_no: p.po_no, item_code: p.item_code, component_item: p.component_item,
+        supplier: p.supplier, process_type: p.process_type, direction: p.direction,
+        qty: Number(p.qty), unit_price: Number(p.unit_price || 1.8), linked_stock_entry: steId,
+      });
+
+      let reworkId = null, deduction = 0;
+      const dq = Number(p.defect_qty || 0);
+      if (dq > 0) {
+        reworkId = uid("RSR");
+        deduction = Math.round(dq * Math.max(Number(p.unit_price || 1.8) * 2.5, 3.0));
+        DB.reworks.unshift({
+          rework_id: reworkId, po_no: p.po_no, component_item: p.component_item,
+          supplier: p.supplier, defect_qty: dq, disposition: p.defect_disposition || "退电镀厂脱电",
+          deduction_amount: deduction,
+        });
+      }
+
+      const sup = DB.suppliers.find((s) => s.supplier_name === p.supplier);
+      if (sup) {
+        if (p.direction === "收回") sup.received_qty_30d += Number(p.qty);
+        sup.defect_qty_30d += dq;
+        sup.wip_in_hand_qty = Math.max(0, sup.wip_in_hand_qty + (p.direction === "发出" ? Number(p.qty) : -(Number(p.qty) + dq)));
+        sup.defect_rate_30d = Number(((sup.defect_qty_30d / (sup.received_qty_30d + sup.defect_qty_30d)) * 100).toFixed(2));
+      }
+
+      const ord = DB.orders.find((o) => o.po_no === p.po_no && o.item_code === p.item_code) || DB.orders.find((o) => o.po_no === p.po_no);
+      if (ord) {
+        const dNote = dq > 0 ? `（不良${dq}已${p.defect_disposition || "脱电"}）` : "";
+        ord.progress_text = `今日 ${p.component_item}${p.direction}${p.supplier}${p.qty}${dNote} / ${ord.progress_text}`.slice(0, 160);
+        ord.stage = p.process_type === "电镀" ? "电镀" : "外协";
+        ord.actual_cost_cny = Math.round(ord.actual_cost_cny + Number(p.qty) * Number(p.unit_price || 1.8) - deduction);
+      }
+      saveDB(DB);
+      return { flowId, steId, reworkId, deduction };
+    }
+
+    function renderDashboard() {
+      const orders = DB.orders.filter((o) => (ui.company === "ALL" || o.company === ui.company) && (ui.costCenter === "ALL" || o.cost_center === ui.costCenter));
+      const overdue = orders.filter((o) => o.promised_date < "2026-09-07" && o.order_qty > o.delivered_qty);
+      const totalDed = DB.reworks.reduce((a, b) => a + b.deduction_amount, 0);
+      const totalWip = DB.suppliers.reduce((a, b) => a + b.wip_in_hand_qty, 0);
+      const baseRev = ui.company === "德瑞斯外贸" ? 685.2 : 1105.43;
+      const baseSub = ui.company === "德瑞斯外贸" ? 210.4 : 428.72;
+      const baseNet = ui.company === "东莞市德亨五金制品有限公司" ? -93.15 : (ui.company === "德瑞斯外贸" ? 366.4 : 273.25);
+      const liveNet = (baseNet + totalDed / 10000).toFixed(2);
+
+      document.getElementById("kpi-grid").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">2026 H1 营业收入</div><div class="kpi-value">¥${baseRev}万</div><div class="kpi-sub">在编 81 人 · 人均月产值 ¥2.35万</div></div>
+        <div class="kpi-card"><div class="kpi-label">委外加工费及占比</div><div class="kpi-value warn">¥${baseSub}万</div><div class="kpi-sub">占营收 ${((baseSub/baseRev)*100).toFixed(1)}%（首要降本点）</div></div>
+        <div class="kpi-card"><div class="kpi-label">净利润（含实时挽回扣款）</div><div class="kpi-value ${liveNet < 0 ? "danger" : "success"}">${liveNet >= 0 ? "+" : ""}¥${liveNet}万</div><div class="kpi-sub">已锁定外协脱电扣款 ¥${totalDed.toLocaleString()}</div></div>
+        <div class="kpi-card"><div class="kpi-label">当前超期未交 PO</div><div class="kpi-value ${overdue.length ? "danger" : "success"}">${overdue.length} 笔</div><div class="kpi-sub">外协厂在手未回余料 ${totalWip.toLocaleString()} 件</div></div>
+      `;
+
+      document.getElementById("pnl-chart").innerHTML = MONTHLY_PNL.map((m) => `
+        <div class="bar-col">
+          <div class="bar-val">${m.revenue.toFixed(0)}</div>
+          <div class="bar-pair">
+            <div class="bar rev ${m.net_profit < 0 ? "loss" : ""}" style="height:${Math.round((m.revenue/290)*140)}px" title="营收 ¥${m.revenue}万 | 净利 ¥${m.net_profit}万"></div>
+            <div class="bar sub" style="height:${Math.round((m.subcontract/290)*140)}px" title="委外加工 ¥${m.subcontract}万"></div>
+          </div>
+          <div class="bar-label">${m.month.slice(5)}月</div>
+        </div>`).join("");
+
+      const highDef = [...DB.suppliers].sort((a, b) => b.defect_rate_30d - a.defect_rate_30d);
+      document.getElementById("supplier-table-body").innerHTML = highDef.map((s) => `
+        <tr>
+          <td><strong>${esc(s.supplier_name)}</strong></td>
+          <td><span class="tag tag-info">${esc(s.process_type)}</span></td>
+          <td class="num">${s.wip_in_hand_qty.toLocaleString()}</td>
+          <td class="num"><span class="tag ${s.defect_rate_30d >= 4 ? "tag-danger" : "tag-success"}">${s.defect_rate_30d}%</span></td>
+          <td class="num">¥${s.monthly_billed_amount.toLocaleString()}</td>
+          <td><button class="btn btn-ghost btn-sm" onclick="goReconcile('${esc(s.supplier_name)}')">月结对账</button></td>
+        </tr>`).join("");
+
+      document.getElementById("morning-briefing").innerHTML = `
+        <div style="font-size:13px;font-weight:700;margin-bottom:6px;">🔴 超期未交 PO（自动推送生管/总经理）</div>
+        ${overdue.slice(0, 4).map((o) => `<div class="briefing-item"><div><strong>${esc(o.po_no)}</strong> · ${esc(o.item_code)} ${esc(o.item_name)}</div><span class="tag tag-danger">交期 ${o.promised_date} · ${esc(o.stage)}</span></div>`).join("")}
+        <div style="font-size:13px;font-weight:700;margin:12px 0 6px;">🟠 高返电/不良外协厂（建议月底优先核扣）</div>
+        ${highDef.filter((s) => s.defect_rate_30d >= 4).slice(0, 3).map((s) => `<div class="briefing-item"><div><strong>${esc(s.supplier_name)}</strong>（${esc(s.process_type)}）</div><span class="tag tag-warn">返电率 ${s.defect_rate_30d}%</span></div>`).join("")}
+      `;
+    }
+
+    function renderWeeklyPlan() {
+      const q = ui.search.toLowerCase();
+      const rows = DB.orders.filter((r) => {
+        const overdue = r.promised_date < "2026-09-07" && r.order_qty > r.delivered_qty;
+        if (ui.stage === "超期" && !overdue) return false;
+        if (ui.stage !== "ALL" && ui.stage !== "超期" && r.stage !== ui.stage) return false;
+        if (q && !`${r.po_no} ${r.item_code} ${r.item_name} ${r.customer_code} ${r.progress_text}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById("weekly-plan-body").innerHTML = rows.map((r) => {
+        const open = r.order_qty - r.delivered_qty;
+        const overdue = r.promised_date < "2026-09-07" && open > 0;
+        const margin = (((r.quoted_revenue_cny - r.actual_cost_cny) / r.quoted_revenue_cny) * 100).toFixed(1);
+        const seal = r.approval_scope === "全范围量产封样" ? `<span class="tag tag-success">✓ 量产封样</span>` : `<span class="tag tag-warn">⚠ ${esc(r.approval_scope)}</span>`;
+        return `
+          <tr>
+            <td><strong>${esc(r.customer_code)}</strong><div class="kpi-sub">${r.company === "德瑞斯外贸" ? "德瑞斯" : "德亨"} · ${esc(r.cost_center)}</div></td>
+            <td><strong>${esc(r.po_no)}</strong><div class="kpi-sub">${r.order_date}</div></td>
+            <td><strong>${esc(r.item_code)}</strong><div>${esc(r.item_name)}</div></td>
+            <td><div>${esc(r.finish_desc)}</div><div style="margin-top:4px;">${seal}</div></td>
+            <td class="num"><strong>${r.order_qty}</strong><div class="kpi-sub">未出 ${open}</div></td>
+            <td><span class="${overdue ? "tag tag-danger" : ""}">${r.promised_date}</span></td>
+            <td><span class="tag tag-info">${esc(r.stage)}</span></td>
+            <td class="progress-cell">${esc(r.progress_text)}</td>
+            <td class="num"><span class="tag ${margin < 0 ? "tag-danger" : margin < 10 ? "tag-warn" : "tag-success"}">${margin}%</span></td>
+            <td><button class="btn btn-ghost btn-sm" onclick="openManual('${esc(r.po_no)}','${esc(r.item_code)}','${esc(r.item_name)}')">录外协/脱电</button></td>
+          </tr>`;
+      }).join("");
+    }
+
+    window.openManual = function (po, item, name) {
+      document.getElementById("m-supplier").innerHTML = DB.suppliers.map((s) => `<option value="${esc(s.supplier_name)}">${esc(s.supplier_name)} (${esc(s.process_type)})</option>`).join("");
+      document.getElementById("m-po").value = po;
+      document.getElementById("m-item").value = item;
+      document.getElementById("m-comp").value = name;
+      document.getElementById("manual-dialog").showModal();
+    };
+
+    function addBubble(role, meta, text) {
+      const box = document.getElementById("chat-messages");
+      const d = document.createElement("div");
+      d.className = `chat-bubble ${role}`;
+      d.innerHTML = `<div class="bubble-meta">${esc(meta)}</div>${esc(text).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")}`;
+      box.appendChild(d);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function handleWecomInput(text, forceUser) {
+      const sel = document.getElementById("wecom-persona");
+      if (forceUser) sel.value = forceUser;
+      const user = sel.value;
+      addBubble("user", user, text);
+
+      if ((text.includes("询价") || text.includes("报价")) && text.includes("233") && (text.includes("505") || text.includes("EJ"))) {
+        const aid = uid("AIT");
+        DB.audits.unshift({ audit_id: aid, created_at: nowStr(), agent_id: "AG-SAL", auth_level: "L3_BLOCKED", wecom_user: user, raw_input: text, approval_status: "异常熔断", approver: "权限隔离网关", target_doctype: "Quotation", target_docname: "BLOCKED" });
+        saveDB(DB);
+        addBubble("ai", `德亨 AI 助手 (${aid})`, "⛔ **触发 C-13 客户保密隔离红线（L3 拦截）**\n\n客户 `233` 为【独占不可复用】，系统已拒绝跨客户检索其历史图纸与报价。\n✅ 合规方案：仅允许检索 `505` 自身订单或 `PUBLIC 公模库` 历史真实成本生成草稿。");
+        return;
+      }
+
+      if (text.includes("询价") || text.includes("报价")) {
+        const aid = uid("AIT"), qtn = uid("SAL-QTN");
+        DB.audits.unshift({ audit_id: aid, created_at: nowStr(), agent_id: "AG-SAL", auth_level: "L1", wecom_user: user, raw_input: text, approval_status: "已批准执行", approver: "系统L1草稿", target_doctype: "Quotation (Draft)", target_docname: qtn });
+        saveDB(DB);
+        addBubble("ai", `德亨 AI 助手 (${aid})`, `💼 **已生成 ERPNext 报价草稿 \`${qtn}\`（L1 仅草稿，禁止自动外发）**\n- 仅检索本客户 + PUBLIC 公模库（已通过 C-13 隔离校验）\n- 已自动计入无铅铜电镀近 30 天 6.2% 返电损耗系数，防止低价接亏损单\n- 请人工核对实体色板与 REACH 要求后再发送客户。`);
+        return;
+      }
+
+      const poM = text.match(/(P0\d+|PO\d+|CGDD\d+|202607\d+)/i);
+      const itemM = text.match(/(DH\d+|DM\d+)/i);
+      const sup = DB.suppliers.find((s) => text.includes(s.supplier_name.slice(0, 2)));
+      const dir = text.includes("发") && !text.includes("回") ? "发出" : (text.includes("回") || text.includes("送") ? "收回" : null);
+      const cleaned = text.replace(/(P0\d+|PO\d+|DH\d+|DM\d+|2026\d+|单价\s*\d+(\.\d+)?)/gi, "");
+      const nums = [...cleaned.matchAll(/(\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+      const qty = nums[0] || null;
+      const defM = text.match(/(?:不良|脱电|返电)[^\d]*(\d+)|(\d+)\s*(?:个|件)?(?:起泡)?(?:不良|脱电|返电)/);
+      const defectQty = defM ? Number(defM[1] || defM[2]) : 0;
+      const priceM = text.match(/单价[^\d]*(\d+(?:\.\d+)?)/);
+      const unitPrice = priceM ? Number(priceM[1]) : 1.8;
+
+      const missing = [];
+      if (!poM) missing.push("PO号");
+      if (!sup) missing.push("外协厂");
+      if (!qty) missing.push("准确数量");
+      const warnUnit = /[对套串]/.test(text) ? "检测到【对/套/串】单位冲突，不静默换算 (TEST-02)" : "";
+
+      if (missing.length) {
+        const aid = uid("AIT");
+        DB.audits.unshift({ audit_id: aid, created_at: nowStr(), agent_id: "AG-MFG", auth_level: "L0", wecom_user: user, raw_input: text, approval_status: "异常熔断", approver: "防幻觉门禁", target_doctype: "Quick Subcontract Flow", target_docname: "BLOCKED" });
+        saveDB(DB);
+        addBubble("ai", `德亨 AI 助手 (${aid})`, `⚠️ **触发防幻觉门禁：信息不完整，已拒绝静默入账**\n- 缺失关键字段：\`${missing.join("、")}\`\n${warnUnit ? "- 风险提示：" + warnUnit + "\n" : ""}请补充准确 PO 号与件数后重发。`);
+        return;
+      }
+
+      const poNo = poM[1].toUpperCase();
+      const ord = DB.orders.find((o) => o.po_no === poNo);
+      const goodQty = defectQty > 0 && defectQty < qty && text.includes("其中") ? qty - defectQty : qty;
+      const aid = uid("AIT");
+      ui.pendingDraft = {
+        audit_id: aid, user,
+        po_no: poNo, item_code: itemM ? itemM[1].toUpperCase() : (ord ? ord.item_code : "DH00159"),
+        component_item: text.includes("脚钉") ? "P1-115脚钉" : (text.includes("底片") ? "蝴蝶扣底片" : (ord ? ord.item_name : "五金子件")),
+        supplier: sup.supplier_name, process_type: sup.process_type, direction: dir || "收回",
+        qty: goodQty, unit_price: unitPrice, defect_qty: defectQty,
+        defect_disposition: text.includes("脱电") ? "退电镀厂脱电" : "退外协返电",
+      };
+      DB.audits.unshift({ audit_id: aid, created_at: nowStr(), agent_id: "AG-MFG", auth_level: "L2", wecom_user: user, raw_input: text, approval_status: "待企微确认", approver: "-", target_doctype: "Quick Subcontract Flow", target_docname: "-" });
+      saveDB(DB);
+      addBubble("ai", `德亨 AI 助手 (${aid})`, `📋 已解析送货单并生成 **L2 审批草稿 \`${aid}\`**，请在右侧企业微信卡片中核对并点击【确认入账】。`);
+      renderApprovalCard();
+    }
+
+    function renderApprovalCard() {
+      const c = document.getElementById("approval-card-container");
+      const p = ui.pendingDraft;
+      if (!p) { c.innerHTML = `<div class="empty-state">暂无待确认卡片。</div>`; return; }
+      c.innerHTML = `
+        <div class="wecom-card">
+          <div class="wecom-card-title">外协${esc(p.direction)}确认：${esc(p.supplier)}</div>
+          <div class="wecom-card-sub">审计单号：${esc(p.audit_id)} · L2 人工审批门禁</div>
+          <div class="kv-row"><span>销售订单 (PO)</span><span>${esc(p.po_no)}</span></div>
+          <div class="kv-row"><span>成品 / 子件</span><span>${esc(p.item_code)} / ${esc(p.component_item)}</span></div>
+          <div class="kv-row"><span>合格${esc(p.direction)}数量</span><span>${p.qty} 件（单价 ¥${p.unit_price}）</span></div>
+          <div class="kv-row"><span>不良/脱电数量</span><span style="color:#dc2626">${p.defect_qty} 件（${esc(p.defect_disposition)}）</span></div>
+          <div class="wecom-card-actions">
+            <button class="btn btn-success" onclick="resolveCard('APPROVE')">✓ 确认入账 (写回 ERPNext)</button>
+            <button class="btn btn-danger" onclick="resolveCard('REJECT')">✕ 作废草稿</button>
+          </div>
+        </div>`;
+    }
+
+    window.resolveCard = function (action) {
+      const p = ui.pendingDraft;
+      if (!p) return;
+      const log = DB.audits.find((a) => a.audit_id === p.audit_id);
+      if (action === "APPROVE") {
+        const res = commitSubcontract(p, "企微AI确认");
+        if (log) { log.approval_status = "已批准执行"; log.approver = p.user; log.target_docname = res.flowId; }
+        saveDB(DB);
+        document.getElementById("approval-card-container").innerHTML = `
+          <div class="wecom-card" style="border-color:#6ee7b7;background:#ecfdf5;">
+            <div class="wecom-card-title" style="color:#065f46;">✓ 已幂等写回 ERPNext</div>
+            <div class="kv-row"><span>极简外协流转单</span><span>${res.flowId}</span></div>
+            <div class="kv-row"><span>自动生成标准调拨单</span><span>${res.steId}</span></div>
+            ${res.reworkId ? `<div class="kv-row"><span>脱电返工扣款单</span><span>${res.reworkId}（扣款 ¥${res.deduction}）</span></div>` : ""}
+          </div>`;
+        addBubble("ai", "ERPNext 写回回执", `已入账！流转单 ${res.flowId}、标准调拨单 ${res.steId} 已生成，《生产周计划》进度、外协返电率与月结扣款已同步更新。`);
+        toast("已写回 ERPNext，全系统数据实时联动更新！");
+      } else {
+        if (log) { log.approval_status = "已拒绝"; log.approver = p.user; }
+        saveDB(DB);
+        document.getElementById("approval-card-container").innerHTML = `<div class="empty-state">已作废草稿 ${esc(p.audit_id)}。</div>`;
+      }
+      ui.pendingDraft = null;
+      renderDashboard();
+    };
+
+    function renderReconcileSelect() {
+      const sel = document.getElementById("reconcile-supplier");
+      const cur = sel.value || "万景通电镀加工";
+      sel.innerHTML = DB.suppliers.map((s) => `<option value="${esc(s.supplier_name)}">${esc(s.supplier_name)}（${esc(s.process_type)} · 返电率 ${s.defect_rate_30d}%）</option>`).join("");
+      sel.value = cur;
+    }
+
+    function runReconcile(createDraft) {
+      const sup = document.getElementById("reconcile-supplier").value;
+      const flows = DB.flows.filter((f) => f.supplier === sup && f.direction === "收回");
+      const reworks = DB.reworks.filter((r) => r.supplier === sup);
+      let claim = 0, erpAmt = 0;
+      const rows = flows.map((f, idx) => {
+        const vQty = f.qty + (idx === 0 ? 65 : 0);
+        const vAmt = Math.round(vQty * f.unit_price * 100) / 100;
+        const eAmt = Math.round(f.qty * f.unit_price * 100) / 100;
+        claim += vAmt; erpAmt += eAmt;
+        return { ...f, vQty, vAmt, eAmt, diff: vQty - f.qty };
+      });
+      const ded = reworks.reduce((a, b) => a + b.deduction_amount, 0);
+      const net = Math.max(0, Math.round((erpAmt - ded) * 100) / 100);
+      const saved = Math.round((claim - net) * 100) / 100;
+
+      if (createDraft) {
+        const pinv = uid("ACC-PINV");
+        DB.audits.unshift({ audit_id: uid("AIT"), created_at: nowStr(), agent_id: "AG-FIN", auth_level: "L1", wecom_user: "黄俏珍(财务)", raw_input: `P03 外协月结核对：${sup}（核减 ¥${saved}）`, approval_status: "已批准执行", approver: "财务复核草稿", target_doctype: "Purchase Invoice (Draft)", target_docname: pinv });
+        saveDB(DB);
+        toast(`已生成 ERPNext 应付发票草稿 ${pinv}（净应付 ¥${net}，核减挽回 ¥${saved}）`);
+        return;
+      }
+
+      document.getElementById("btn-create-pinv").classList.remove("hidden");
+      document.getElementById("reconcile-result").innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-label">外协厂申报金额</div><div class="kpi-value">¥${claim.toFixed(2)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">ERP 收回核定金额</div><div class="kpi-value">¥${erpAmt.toFixed(2)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">脱电/返电应扣款</div><div class="kpi-value danger">-¥${ded.toFixed(2)}</div></div>
+          <div class="kpi-card"><div class="kpi-label">AI 核减直接挽回</div><div class="kpi-value success">¥${saved.toFixed(2)}</div></div>
+        </div>
+        <div class="table-wrap"><table class="data-table">
+          <thead><tr><th>PO</th><th>子件</th><th class="num">外协报数</th><th class="num">ERP收回</th><th class="num">数量差异</th><th class="num">外协申报</th><th class="num">ERP核定</th></tr></thead>
+          <tbody>${rows.map((r) => `<tr><td><strong>${esc(r.po_no)}</strong></td><td>${esc(r.component_item)}</td><td class="num">${r.vQty}</td><td class="num">${r.qty}</td><td class="num">${r.diff ? `<span class="tag tag-danger">+${r.diff} 多报</span>` : `<span class="tag tag-success">一致</span>`}</td><td class="num">¥${r.vAmt}</td><td class="num">¥${r.eAmt}</td></tr>`).join("") || '<tr><td colspan="7" class="empty-state">本月暂无收回记录</td></tr>'}</tbody>
+        </table></div>
+        <div style="margin-top:12px;">${reworks.map((rw) => `<div class="briefing-item"><div><strong>${rw.rework_id}</strong> · ${rw.po_no} ${esc(rw.component_item)} · ${esc(rw.disposition)}（${rw.defect_qty}件）</div><span class="tag tag-danger">应扣款 -¥${rw.deduction_amount}</span></div>`).join("")}</div>`;
+    }
+
+    window.goReconcile = function (name) {
+      switchTab("reconcile");
+      document.getElementById("reconcile-supplier").value = name;
+      runReconcile(false);
+    };
+
+    function renderAudit() {
+      document.getElementById("audit-table-body").innerHTML = DB.audits.map((l) => `
+        <tr>
+          <td><strong>${esc(l.audit_id)}</strong></td><td>${esc(l.created_at)}</td>
+          <td><span class="tag tag-info">${esc(l.agent_id)} · ${esc(l.auth_level)}</span></td>
+          <td>${esc(l.wecom_user)}</td><td class="progress-cell">${esc(l.raw_input)}</td>
+          <td><span class="tag ${l.approval_status === "已批准执行" ? "tag-success" : l.approval_status === "异常熔断" ? "tag-danger" : "tag-warn"}">${esc(l.approval_status)}</span></td>
+          <td>${esc(l.approver)}</td><td><strong>${esc(l.target_docname)}</strong><div class="kpi-sub">${esc(l.target_doctype)}</div></td>
+        </tr>`).join("");
+      document.getElementById("flows-table-body").innerHTML = DB.flows.map((f) => `
+        <tr><td><strong>${esc(f.flow_id)}</strong></td><td>${esc(f.po_no)} · ${esc(f.component_item)}</td><td>${esc(f.supplier)} <span class="tag tag-info">${esc(f.direction)}</span></td><td class="num">${f.qty}</td><td><code>${esc(f.linked_stock_entry)}</code></td></tr>`).join("");
+      document.getElementById("reworks-table-body").innerHTML = DB.reworks.map((r) => `
+        <tr><td><strong>${esc(r.rework_id)}</strong></td><td>${esc(r.po_no)} · ${esc(r.supplier)}</td><td class="num">${r.defect_qty}</td><td><span class="tag tag-warn">${esc(r.disposition)}</span></td><td class="num" style="color:#dc2626;font-weight:700;">-¥${r.deduction_amount}</td></tr>`).join("");
+    }
+
+    const TITLES = {
+      dashboard: "经营驾驶舱（德亨 + 德瑞斯多主体财务业务一体化）",
+      "weekly-plan": "德亨生产周计划看板（1:1 复刻 + H03 封样门禁）",
+      "wecom-ai": "企业微信 AI Native 助手（拍照录单 / 保密隔离 / L2 审批）",
+      reconcile: "外协月结对账 & 德瑞斯出口单证勾稽（P03 试点）",
+      audit: "AI 门禁审计与 ERPNext 标准单据链",
+    };
+
+    function switchTab(tab) {
+      ui.tab = tab;
+      document.getElementById("page-title").textContent = TITLES[tab];
+      document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
+      if (tab === "dashboard") renderDashboard();
+      if (tab === "weekly-plan") renderWeeklyPlan();
+      if (tab === "reconcile") renderReconcileSelect();
+      if (tab === "audit") renderAudit();
+    }
+
+    document.querySelectorAll(".nav-item").forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+    document.getElementById("filter-company").addEventListener("change", (e) => { ui.company = e.target.value; renderDashboard(); });
+    document.getElementById("filter-cc").addEventListener("change", (e) => { ui.costCenter = e.target.value; renderDashboard(); });
+    document.querySelectorAll("#stage-filters .pill").forEach((p) => p.addEventListener("click", () => {
+      document.querySelectorAll("#stage-filters .pill").forEach((x) => x.classList.remove("active"));
+      p.classList.add("active"); ui.stage = p.dataset.stage; renderWeeklyPlan();
+    }));
+    document.getElementById("plan-search").addEventListener("input", (e) => { ui.search = e.target.value; renderWeeklyPlan(); });
+    document.getElementById("btn-open-manual").addEventListener("click", () => openManual("P09055", "DH00159", "P1-115脚钉"));
+    document.getElementById("btn-close-modal").addEventListener("click", () => document.getElementById("manual-dialog").close());
+    document.getElementById("btn-cancel-modal").addEventListener("click", () => document.getElementById("manual-dialog").close());
+    document.getElementById("manual-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const res = commitSubcontract(Object.fromEntries(new FormData(e.target).entries()), "网页手工");
+      document.getElementById("manual-dialog").close();
+      toast(`已入账 ${res.flowId}，静默生成标准调拨单 ${res.steId}`);
+      renderWeeklyPlan();
+    });
+    document.querySelectorAll(".preset-btn").forEach((b) => b.addEventListener("click", () => handleWecomInput(b.dataset.msg, b.dataset.user)));
+    document.getElementById("chat-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const inp = document.getElementById("chat-input");
+      if (!inp.value.trim()) return;
+      handleWecomInput(inp.value.trim());
+      inp.value = "";
+    });
+    document.getElementById("btn-run-reconcile").addEventListener("click", () => runReconcile(false));
+    document.getElementById("btn-create-pinv").addEventListener("click", () => runReconcile(true));
+    document.getElementById("btn-run-export-check").addEventListener("click", () => {
+      document.getElementById("export-check-result").innerHTML = `
+        <div class="briefing-item"><div><strong>PO125301（客户 EJ · 蝴蝶扣 2,238 件）</strong> · 商业发票 vs 报关单金额一致（USD 13,204.20）</div><span class="tag tag-success">✓ 金额匹配</span></div>
+        <div class="briefing-item"><div><strong>异常发现 1（箱单净重冲突）</strong>：箱单净重 42.6 kg 与报关草单 45.2 kg 差异 2.6 kg</div><span class="tag tag-danger">需单证员复核改单</span></div>
+        <div class="briefing-item"><div><strong>异常发现 2（HS 归类与 2026 退税新规提醒）</strong>：品名仅写“五金配件”，未注明不锈钢材质与箱包用途</div><span class="tag tag-warn">L3 禁区：转税务负责人核定税号</span></div>`;
+    });
+    document.getElementById("btn-reset-demo").addEventListener("click", () => {
+      DB = initialSeed(); saveDB(DB); toast("演示数据已重置为初始状态"); switchTab(ui.tab);
+    });
+
+    renderDashboard();
+  </script>
+</body>
+</html>

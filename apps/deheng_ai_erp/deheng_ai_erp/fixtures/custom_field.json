@@ -1,0 +1,111 @@
+[
+  {
+    "doctype": "Custom Field",
+    "dt": "Customer",
+    "fieldname": "custom_customer_code",
+    "label": "客户编码",
+    "fieldtype": "Data",
+    "unique": 1,
+    "module": "Deheng AI ERP",
+    "name": "Customer-custom_customer_code"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Customer",
+    "fieldname": "custom_ip_isolation",
+    "label": "图稿保密隔离等级",
+    "fieldtype": "Select",
+    "options": "独占不可复用\n公模可复用",
+    "default": "独占不可复用",
+    "module": "Deheng AI ERP",
+    "name": "Customer-custom_ip_isolation"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Item",
+    "fieldname": "custom_is_component",
+    "label": "是否为子件(扣身/底座/螺丝等)",
+    "fieldtype": "Check",
+    "module": "Deheng AI ERP",
+    "name": "Item-custom_is_component"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Item",
+    "fieldname": "custom_current_rev",
+    "label": "当前受控版次",
+    "fieldtype": "Data",
+    "default": "V1.0",
+    "module": "Deheng AI ERP",
+    "name": "Item-custom_current_rev"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Item",
+    "fieldname": "custom_material_grade",
+    "label": "材料牌号",
+    "fieldtype": "Data",
+    "module": "Deheng AI ERP",
+    "name": "Item-custom_material_grade"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Sales Order Item",
+    "fieldname": "custom_surface_spec",
+    "label": "颜色与表面工艺(色板)",
+    "fieldtype": "Link",
+    "options": "Surface Spec",
+    "module": "Deheng AI ERP",
+    "name": "Sales Order Item-custom_surface_spec"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Sales Order Item",
+    "fieldname": "custom_promised_date",
+    "label": "生产回复交期",
+    "fieldtype": "Date",
+    "module": "Deheng AI ERP",
+    "name": "Sales Order Item-custom_promised_date"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Sales Order Item",
+    "fieldname": "custom_current_stage",
+    "label": "当前状态",
+    "fieldtype": "Select",
+    "options": "在料\n一楼\n三楼\n电镀\n外协\n外购\n组装\n品检\n包装\nOK",
+    "default": "在料",
+    "module": "Deheng AI ERP",
+    "name": "Sales Order Item-custom_current_stage"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Sales Order Item",
+    "fieldname": "custom_ai_progress_text",
+    "label": "订单进度(系统自动汇总)",
+    "fieldtype": "Small Text",
+    "read_only": 1,
+    "module": "Deheng AI ERP",
+    "name": "Sales Order Item-custom_ai_progress_text"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Supplier",
+    "fieldname": "custom_vendor_process",
+    "label": "外协主营工序",
+    "fieldtype": "Select",
+    "options": "电镀\n电抛\n磨光/抛光\nCNC\n烧焊\n激光/蚀刻\n喷砂/喷油\n外购毛胚\n原材料\n其他",
+    "module": "Deheng AI ERP",
+    "name": "Supplier-custom_vendor_process"
+  },
+  {
+    "doctype": "Custom Field",
+    "dt": "Supplier",
+    "fieldname": "custom_defect_rate_30d",
+    "label": "近30天不良/返电率(%)",
+    "fieldtype": "Percent",
+    "read_only": 1,
+    "module": "Deheng AI ERP",
+    "name": "Supplier-custom_defect_rate_30d"
+  }
+]

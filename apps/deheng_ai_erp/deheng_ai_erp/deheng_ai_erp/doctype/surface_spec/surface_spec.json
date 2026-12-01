@@ -1,0 +1,64 @@
+{
+  "doctype": "DocType",
+  "name": "Surface Spec",
+  "module": "Deheng AI ERP",
+  "autoname": "field:color_code",
+  "fields": [
+    {
+      "fieldname": "color_code",
+      "label": "色号/代号",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "finish_desc",
+      "label": "表面工艺描述",
+      "fieldtype": "Data",
+      "reqd": 1
+    },
+    {
+      "fieldname": "physical_swatch_no",
+      "label": "实体色板编号",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "customer",
+      "label": "所属客户",
+      "fieldtype": "Link",
+      "options": "Customer"
+    },
+    {
+      "fieldname": "approval_scope",
+      "label": "批准与封样范围",
+      "fieldtype": "Select",
+      "options": "待确认\n仅外观确认\n全范围量产封样",
+      "default": "待确认",
+      "reqd": 1
+    },
+    {
+      "fieldname": "swatch_photo",
+      "label": "参考色板照片(不可替代实物)",
+      "fieldtype": "Attach Image"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Manufacturing User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ],
+  "creation": "2026-12-01 00:00:00.000000",
+  "modified": "2026-12-01 06:00:00.000000",
+  "modified_by": "Administrator",
+  "owner": "Administrator"
+}

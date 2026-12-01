@@ -1,0 +1,79 @@
+{
+  "doctype": "DocType",
+  "name": "Mold Registry",
+  "module": "Deheng AI ERP",
+  "autoname": "field:mold_no",
+  "fields": [
+    {
+      "fieldname": "mold_no",
+      "label": "模具编号",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "item_code",
+      "label": "关联产品编号",
+      "fieldtype": "Link",
+      "options": "Item",
+      "reqd": 1
+    },
+    {
+      "fieldname": "customer",
+      "label": "关联客户",
+      "fieldtype": "Link",
+      "options": "Customer"
+    },
+    {
+      "fieldname": "ownership",
+      "label": "模具权属",
+      "fieldtype": "Select",
+      "options": "客户所有(独占)\n德亨所有(公模)\n共有待确认",
+      "default": "客户所有(独占)",
+      "reqd": 1
+    },
+    {
+      "fieldname": "mold_fee_status",
+      "label": "模具费结算状态",
+      "fieldtype": "Select",
+      "options": "未收\n已收全款\n随量产单摊销\n免费开发",
+      "default": "未收"
+    },
+    {
+      "fieldname": "mold_cost",
+      "label": "累计开模/修模成本(CNY)",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "status",
+      "label": "模具状态",
+      "fieldtype": "Select",
+      "options": "开模中\n试模\n量产在用\n修模中\n停用封存",
+      "default": "开模中"
+    },
+    {
+      "fieldname": "remarks",
+      "label": "修模与履历备注",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 1
+    },
+    {
+      "role": "Manufacturing User",
+      "read": 1,
+      "write": 1,
+      "create": 1
+    }
+  ],
+  "creation": "2026-12-01 00:00:00.000000",
+  "modified": "2026-12-01 06:00:00.000000",
+  "modified_by": "Administrator",
+  "owner": "Administrator"
+}

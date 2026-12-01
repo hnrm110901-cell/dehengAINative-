@@ -1,0 +1,31 @@
+{
+  "doctype": "Report",
+  "name": "Deheng Weekly Production Plan",
+  "report_name": "Deheng Weekly Production Plan",
+  "ref_doctype": "Sales Order",
+  "report_type": "Script Report",
+  "module": "Deheng AI ERP",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {
+      "role": "System Manager"
+    },
+    {
+      "role": "Manufacturing User"
+    },
+    {
+      "role": "Manufacturing Manager"
+    },
+    {
+      "role": "Sales User"
+    },
+    {
+      "role": "Sales Manager"
+    }
+  ],
+  "creation": "2026-12-01 00:00:00.000000",
+  "modified": "2026-12-01 06:00:00.000000",
+  "modified_by": "Administrator",
+  "owner": "Administrator"
+}

@@ -1,0 +1,107 @@
+import frappe
+from frappe.model.document import Document
+from frappe.utils import flt, formatdate
+
+
+class QuickSubcontractFlow(Document):
+    def validate(self):
+        if flt(self.qty) <= 0:
+            frappe.throw("发外/收回数量必须大于 0")
+        self.amount = flt(self.qty) * flt(self.unit_price)
+
+    def on_submit(self):
+        self._create_standard_stock_entry()
+        self._refresh_sales_order_progress()
+
+    def _create_standard_stock_entry(self):
+        """后台静默生成 ERPNext 标准 Material Transfer，保持车间仓与外协虚仓账实一致。"""
+        wip_wh = frappe.db.get_value("Warehouse", {"company": self.company, "warehouse_name": "一楼机加在制仓"})
+        vendor_wh = frappe.db.get_value(
+            "Warehouse", {"company": self.company, "warehouse_name": f"委外-{self.supplier}"}
+        ) or frappe.db.get_value("Warehouse", {"company": self.company, "warehouse_name": "委外-通用外协仓"})
+
+        if not (wip_wh and vendor_wh):
+            frappe.msgprint(
+                f"提示：未找到默认在制仓或外协虚仓，已记录流转流水 {self.name}，请补充仓库配置以启用自动库存调拨。",
+                alert=True,
+            )
+            return
+
+        s_wh, t_wh = (wip_wh, vendor_wh) if self.direction == "发出" else (vendor_wh, wip_wh)
+        se = frappe.get_doc(
+            {
+                "doctype": "Stock Entry",
+                "stock_entry_type": "Material Transfer",
+                "company": self.company,
+                "posting_date": self.flow_date,
+                "items": [
+                    {
+                        "item_code": self.component_item,
+                        "qty": self.qty,
+                        "s_warehouse": s_wh,
+                        "t_warehouse": t_wh,
+                    }
+                ],
+                "remarks": f"由极简外协流转单 {self.name} 自动生成 | PO:{self.sales_order} | {self.supplier} {self.process_type} {self.direction}",
+            }
+        )
+        se.insert(ignore_permissions=True)
+        try:
+            se.submit()
+            self.db_set("linked_stock_entry", se.name)
+        except Exception as exc:
+            frappe.log_error(
+                title=f"外协自动调拨暂缓过账: {self.name}",
+                message=str(exc),
+            )
+            frappe.msgprint(
+                f"外协流转单 {self.name} 已提交；因仓库期初库存不足，关联调拨单 {se.name} 已保留为草稿待仓管补录库存后过账。",
+                alert=True,
+            )
+            self.db_set("linked_stock_entry", se.name)
+
+    def _refresh_sales_order_progress(self):
+        """自动汇总该订单行最近 5 条外协/脱电流水，回写到 Sales Order Item.custom_ai_progress_text。"""
+        recent_flows = frappe.get_all(
+            "Quick Subcontract Flow",
+            filters={"sales_order": self.sales_order, "parent_item": self.parent_item, "docstatus": 1},
+            fields=["flow_date", "component_item", "supplier", "process_type", "direction", "qty"],
+            order_by="flow_date desc, creation desc",
+            limit=5,
+        )
+        snippets = [
+            f"{formatdate(f.flow_date, 'M月d日')}{f.component_item}{f.direction}{f.supplier}{f.process_type}{int(f.qty)}"
+            for f in recent_flows
+        ]
+        summary = " / ".join(snippets)
+        frappe.db.set_value(
+            "Sales Order Item",
+            {"parent": self.sales_order, "item_code": self.parent_item},
+            {
+                "custom_ai_progress_text": summary,
+                "custom_current_stage": "电镀" if self.process_type == "电镀" else "外协",
+            },
+        )
+
+
+def validate_surface_seal_gate(doc, method=None):
+    """H03 封样门禁：订单提交前检查色板封样状态，严禁将'仅外观确认'升级为量产批准。"""
+    blockers = []
+    warnings = []
+    for row in doc.items:
+        spec_name = getattr(row, "custom_surface_spec", None)
+        if not spec_name:
+            continue
+        scope = frappe.db.get_value("Surface Spec", spec_name, "approval_scope")
+        if scope == "仅外观确认":
+            blockers.append(
+                f"行 {row.idx} ({row.item_code}) 色板 {spec_name} 状态为【仅外观确认】，触发 H03 封样门禁，禁止直接提交量产。"
+            )
+        elif scope and scope != "全范围量产封样":
+            warnings.append(
+                f"行 {row.idx} ({row.item_code}) 色板 {spec_name} 当前状态为【{scope}】，尚未全范围量产封样。"
+            )
+    if blockers:
+        frappe.throw("<br>".join(blockers), title="H03 封样门禁拦截")
+    if warnings:
+        frappe.msgprint("<br>".join(warnings), title="H03 封样门禁提醒", indicator="orange")

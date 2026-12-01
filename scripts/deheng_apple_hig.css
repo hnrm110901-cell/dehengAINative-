@@ -1,0 +1,208 @@
+/* ==========================================================================
+   Deheng AI Native ERP — Apple HIG Minimalist Theme for ERPNext v15 Desk
+   Level-1 Non-Invasive UI/UX Transformation
+   ========================================================================== */
+
+:root {
+  --apple-bg: #f5f5f7;
+  --apple-surface: #ffffff;
+  --apple-blue: #0071e3;
+  --apple-blue-hover: #0077ed;
+  --apple-blue-soft: rgba(0, 113, 227, 0.1);
+  --apple-border: rgba(0, 0, 0, 0.07);
+  --apple-text: #1d1d1f;
+  --apple-muted: #6e6e73;
+  --apple-radius-card: 16px;
+  --apple-radius-control: 10px;
+  --apple-shadow-card: 0 2px 12px rgba(0, 0, 0, 0.04), 0 0 1px rgba(0, 0, 0, 0.06);
+}
+
+/* Global Typography & Canvas */
+body,
+.desk-container,
+.main-section {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif !important;
+  background-color: var(--apple-bg) !important;
+  color: var(--apple-text) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Frosted Glass Top Navbar (macOS Sonoma / iOS style) */
+header.navbar {
+  background: rgba(255, 255, 255, 0.82) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  border-bottom: 1px solid var(--apple-border) !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.03) !important;
+  height: 54px !important;
+}
+
+.navbar-brand::after {
+  content: "德亨 AI ERP";
+  margin-left: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--apple-text);
+  vertical-align: middle;
+}
+
+/* Spotlight-style Global Search Bar */
+.search-bar .awesomplete input,
+#navbar-search {
+  background-color: rgba(0, 0, 0, 0.045) !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  height: 34px !important;
+  font-size: 13px !important;
+  transition: all 0.2s ease !important;
+}
+
+#navbar-search:focus {
+  background-color: #ffffff !important;
+  border-color: var(--apple-blue) !important;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16) !important;
+}
+
+/* macOS Finder-style Left Sidebar */
+.layout-side-section {
+  padding-top: 8px !important;
+}
+
+.desk-sidebar .standard-sidebar-label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--apple-muted) !important;
+  letter-spacing: 0.03em !important;
+  padding-left: 12px !important;
+}
+
+.desk-sidebar .standard-sidebar-item {
+  border-radius: 10px !important;
+  margin-bottom: 3px !important;
+  padding: 7px 12px !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+
+.desk-sidebar .standard-sidebar-item:hover {
+  background-color: rgba(0, 0, 0, 0.045) !important;
+}
+
+.desk-sidebar .standard-sidebar-item.selected {
+  background-color: var(--apple-blue-soft) !important;
+  color: var(--apple-blue) !important;
+  font-weight: 600 !important;
+}
+
+.desk-sidebar .standard-sidebar-item.selected a,
+.desk-sidebar .standard-sidebar-item.selected .sidebar-item-label {
+  color: var(--apple-blue) !important;
+  font-weight: 600 !important;
+}
+
+.desk-sidebar .standard-sidebar-item.selected svg {
+  stroke: var(--apple-blue) !important;
+}
+
+/* Elevated Apple Cards for Workspace, Forms & Lists */
+.layout-main-section,
+.frappe-card,
+.widget {
+  background-color: var(--apple-surface) !important;
+  border: 1px solid var(--apple-border) !important;
+  border-radius: var(--apple-radius-card) !important;
+  box-shadow: var(--apple-shadow-card) !important;
+}
+
+.layout-main-section-wrapper {
+  padding-bottom: 24px !important;
+}
+
+.page-head {
+  background-color: transparent !important;
+  border-bottom: none !important;
+}
+
+.page-title .title-text {
+  font-weight: 700 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--apple-text) !important;
+}
+
+/* Workspace Shortcut Cards — Tactile Pills */
+.shortcut-widget-box {
+  border-radius: 12px !important;
+  border: 1px solid var(--apple-border) !important;
+  padding: 12px 16px !important;
+  background: #fafafa !important;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease !important;
+}
+
+.shortcut-widget-box:hover {
+  background: #ffffff !important;
+  border-color: rgba(0, 113, 227, 0.35) !important;
+  box-shadow: 0 6px 18px rgba(0, 113, 227, 0.08) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* Apple Blue Primary Buttons & Soft Secondary Buttons */
+.btn-primary,
+.primary-action {
+  background-color: var(--apple-blue) !important;
+  border-color: var(--apple-blue) !important;
+  color: #ffffff !important;
+  border-radius: 9px !important;
+  font-weight: 600 !important;
+  padding: 6px 14px !important;
+  box-shadow: 0 1px 3px rgba(0, 113, 227, 0.25) !important;
+  transition: background-color 0.15s ease, transform 0.12s ease !important;
+}
+
+.btn-primary:hover,
+.primary-action:hover {
+  background-color: var(--apple-blue-hover) !important;
+  transform: translateY(-0.5px) !important;
+}
+
+.btn-default,
+.btn-secondary {
+  background-color: rgba(0, 0, 0, 0.045) !important;
+  border: 1px solid transparent !important;
+  color: var(--apple-text) !important;
+  border-radius: 9px !important;
+  font-weight: 500 !important;
+}
+
+.btn-default:hover,
+.btn-secondary:hover {
+  background-color: rgba(0, 0, 0, 0.08) !important;
+}
+
+/* Form Controls & List Rows */
+.form-control,
+.input-with-feedback {
+  border-radius: 9px !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+  background-color: #ffffff !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+
+.form-control:focus,
+.input-with-feedback:focus {
+  border-color: var(--apple-blue) !important;
+  box-shadow: 0 0 0 3px rgba(0, 113, 227, 0.16) !important;
+}
+
+.list-row-container {
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+}
+
+.list-row:hover {
+  background-color: rgba(0, 113, 227, 0.04) !important;
+}
+
+.indicator-pill {
+  border-radius: 999px !important;
+  font-weight: 600 !important;
+  padding: 2px 10px !important;
+}

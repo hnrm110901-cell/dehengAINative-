@@ -1,0 +1,119 @@
+{
+  "doctype": "DocType",
+  "name": "Rework Strip Record",
+  "module": "Deheng AI ERP",
+  "is_submittable": 1,
+  "autoname": "naming_series:",
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "返工单号",
+      "fieldtype": "Select",
+      "options": "RSR-.YYYY.-.#####",
+      "default": "RSR-.YYYY.-.#####"
+    },
+    {
+      "fieldname": "flow_ref",
+      "label": "关联外协流转单",
+      "fieldtype": "Link",
+      "options": "Quick Subcontract Flow"
+    },
+    {
+      "fieldname": "sales_order",
+      "label": "销售订单(PO)",
+      "fieldtype": "Link",
+      "options": "Sales Order",
+      "reqd": 1
+    },
+    {
+      "fieldname": "parent_item",
+      "label": "成品编号",
+      "fieldtype": "Link",
+      "options": "Item"
+    },
+    {
+      "fieldname": "component_item",
+      "label": "不良子件",
+      "fieldtype": "Link",
+      "options": "Item",
+      "reqd": 1
+    },
+    {
+      "fieldname": "supplier",
+      "label": "责任/涉事外协厂",
+      "fieldtype": "Link",
+      "options": "Supplier",
+      "reqd": 1
+    },
+    {
+      "fieldname": "record_date",
+      "label": "发现日期",
+      "fieldtype": "Date",
+      "default": "Today",
+      "reqd": 1
+    },
+    {
+      "fieldname": "defect_qty",
+      "label": "不良数量",
+      "fieldtype": "Float",
+      "reqd": 1
+    },
+    {
+      "fieldname": "defect_type",
+      "label": "不良类型",
+      "fieldtype": "Select",
+      "options": "电镀不良/起泡\n色差不符色板\n打磨划伤\n尺寸/装配超差\n烧焊不良\n其他",
+      "reqd": 1
+    },
+    {
+      "fieldname": "disposition",
+      "label": "处置方式",
+      "fieldtype": "Select",
+      "options": "退电镀厂脱电\n退外协返电\n车间内部返工\n报废处理",
+      "reqd": 1
+    },
+    {
+      "fieldname": "liable_party",
+      "label": "责任归属",
+      "fieldtype": "Select",
+      "options": "外协厂责任\n德亨内部责任\n待判定",
+      "default": "外协厂责任"
+    },
+    {
+      "fieldname": "deduction_amount",
+      "label": "应扣外协款(CNY)",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "extra_rework_cost",
+      "label": "新增返工/报废成本(CNY)",
+      "fieldtype": "Currency"
+    },
+    {
+      "fieldname": "evidence_photo",
+      "label": "不良实物拍照",
+      "fieldtype": "Attach Image"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1,
+      "cancel": 1
+    },
+    {
+      "role": "Quality Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "submit": 1
+    }
+  ],
+  "creation": "2026-12-01 00:00:00.000000",
+  "modified": "2026-12-01 06:00:00.000000",
+  "modified_by": "Administrator",
+  "owner": "Administrator"
+}

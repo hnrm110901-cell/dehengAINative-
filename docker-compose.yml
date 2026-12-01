@@ -1,0 +1,86 @@
+version: "3.8"
+
+services:
+  db:
+    image: mariadb:10.6
+    restart: unless-stopped
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --skip-character-set-client-handshake
+      - --skip-innodb-read-only-compressed
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-change_me_strong_root_pw}
+    volumes:
+      - db-data:/var/lib/mysql
+
+  redis-cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  redis-queue:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+  erpnext-backend:
+    image: frappe/erpnext:v15.45.0
+    restart: unless-stopped
+    depends_on:
+      - db
+      - redis-cache
+      - redis-queue
+    volumes:
+      - sites-data:/home/frappe/frappe-bench/sites
+      - ./apps/deheng_ai_erp:/home/frappe/frappe-bench/apps/deheng_ai_erp
+
+  erpnext-frontend:
+    image: frappe/erpnext:v15.45.0
+    restart: unless-stopped
+    command: nginx-entrypoint.sh
+    depends_on:
+      - erpnext-backend
+    environment:
+      BACKEND: erpnext-backend:8000
+      FRAPPE_SITE_NAME_HEADER: ${ERP_SITE_NAME:-deheng.local}
+    ports:
+      - "8080:8080"
+    volumes:
+      - sites-data:/home/frappe/frappe-bench/sites
+
+  erpnext-worker:
+    image: frappe/erpnext:v15.45.0
+    restart: unless-stopped
+    command: bench worker
+    depends_on:
+      - db
+      - redis-queue
+    volumes:
+      - sites-data:/home/frappe/frappe-bench/sites
+      - ./apps/deheng_ai_erp:/home/frappe/frappe-bench/apps/deheng_ai_erp
+
+  erpnext-scheduler:
+    image: frappe/erpnext:v15.45.0
+    restart: unless-stopped
+    command: bench schedule
+    depends_on:
+      - db
+      - redis-queue
+    volumes:
+      - sites-data:/home/frappe/frappe-bench/sites
+      - ./apps/deheng_ai_erp:/home/frappe/frappe-bench/apps/deheng_ai_erp
+
+  ai-gateway:
+    build:
+      context: ./services/ai_gateway
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - erpnext-frontend
+      - redis-cache
+    ports:
+      - "8090:8090"
+
+volumes:
+  db-data:
+  sites-data:

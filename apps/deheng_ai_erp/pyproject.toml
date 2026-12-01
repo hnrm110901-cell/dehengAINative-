@@ -1,0 +1,13 @@
+[project]
+name = "deheng_ai_erp"
+version = "0.1.0"
+description = "德亨五金 ERPNext AI Native 定制应用（外协流转、不良脱电返电、生产周计划看板、AI门禁审计）"
+requires-python = ">=3.10"
+dependencies = []
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["deheng_ai_erp*"]

@@ -1,0 +1,92 @@
+{
+  "doctype": "DocType",
+  "name": "AI Task Audit Log",
+  "module": "Deheng AI ERP",
+  "autoname": "naming_series:",
+  "fields": [
+    {
+      "fieldname": "naming_series",
+      "label": "编号",
+      "fieldtype": "Select",
+      "options": "AIT-.YYYY.-.#####",
+      "default": "AIT-.YYYY.-.#####"
+    },
+    {
+      "fieldname": "idempotency_key",
+      "label": "幂等防重键",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "unique": 1
+    },
+    {
+      "fieldname": "agent_id",
+      "label": "智能体标识",
+      "fieldtype": "Select",
+      "options": "AG-SAL\nAG-MFG\nAG-FIN\nAG-TAX",
+      "reqd": 1
+    },
+    {
+      "fieldname": "auth_level",
+      "label": "授权级别",
+      "fieldtype": "Select",
+      "options": "L0\nL1\nL2\nL3_BLOCKED",
+      "reqd": 1
+    },
+    {
+      "fieldname": "wecom_user_id",
+      "label": "企微触发人",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "approval_status",
+      "label": "审批状态",
+      "fieldtype": "Select",
+      "options": "待企微确认\n已批准执行\n已拒绝\n异常熔断",
+      "default": "待企微确认"
+    },
+    {
+      "fieldname": "approver_wecom_id",
+      "label": "企微审批人",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "raw_input",
+      "label": "原始输入摘要/附件URL",
+      "fieldtype": "Small Text"
+    },
+    {
+      "fieldname": "proposed_json",
+      "label": "AI 拟执行结构化数据",
+      "fieldtype": "Code",
+      "options": "JSON"
+    },
+    {
+      "fieldname": "target_doctype",
+      "label": "写回目标单据类型",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "target_docname",
+      "label": "写回目标单号",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "error_or_stop_reason",
+      "label": "异常或停用原因",
+      "fieldtype": "Small Text"
+    }
+  ],
+  "permissions": [
+    {
+      "role": "System Manager",
+      "read": 1,
+      "write": 1,
+      "create": 1,
+      "delete": 0
+    }
+  ],
+  "creation": "2026-12-01 00:00:00.000000",
+  "modified": "2026-12-01 06:00:00.000000",
+  "modified_by": "Administrator",
+  "owner": "Administrator"
+}
