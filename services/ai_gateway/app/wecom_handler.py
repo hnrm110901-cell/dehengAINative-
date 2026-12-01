@@ -47,11 +47,16 @@ async def send_wecom_approval_card(
         return resp.json()
 
 
-async def push_daily_overdue_briefing(overdue_rows: list[dict[str, Any]]) -> dict[str, Any]:
+async def push_daily_overdue_briefing(
+    overdue_rows: list[dict[str, Any]] | None = None,
+    markdown_content: str | None = None,
+) -> dict[str, Any]:
     """每天 08:30 向管理层企微群推送外协逾期与返电异常晨报。"""
     token = await get_wecom_access_token()
     url = f"https://qyapi.weixin.qq.com/cgi-bin/appchat/send?access_token={token}"
-    if not overdue_rows:
+    if markdown_content:
+        content = markdown_content
+    elif not overdue_rows:
         content = "**【德亨 08:30 生产与外协晨报】**\n今日无超期未交订单。"
     else:
         lines = [f"**【德亨 08:30 生产与外协逾期预警】** 共 {len(overdue_rows)} 条超期："]

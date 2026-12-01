@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 import httpx
 from pydantic import BaseModel, Field
@@ -9,7 +10,7 @@ from .config import settings
 DELIVERY_NOTE_SYSTEM_PROMPT = """你是东莞市德亨五金制品有限公司的外协送货单解析专家。
 请从用户上传的外协送货单照片和补充说明中，严格提取以下 JSON 字段：
 {
-  "sales_order": "PO号，如 P09055 或 PO125301，找不到填 null",
+  "sales_order": "PO号，如 SAL-ORD-2026-00001 或 P09055，找不到填 null",
   "parent_item": "成品编号，如 DH00159 或 DH00307，找不到填 null",
   "component_item": "具体子件名称，如 扣身/底片/C扣/压针/螺杆/面板/底座，若整件则填成品名，找不到填 null",
   "supplier": "外协厂名称，如 万景通电镀加工/创达激光烧焊/钟俊元打磨加工，找不到填 null",
@@ -27,33 +28,120 @@ DELIVERY_NOTE_SYSTEM_PROMPT = """你是东莞市德亨五金制品有限公司�
 2. 遇到件/对/套/串单位混用时，不要静默换算，必须写入 warnings 交由人工确认。
 3. 仅返回合法 JSON，不要输出多余解释文本。"""
 
+PROCESS_NORMALIZE_MAP = {
+    "挂镀": "电镀",
+    "滚镀": "电镀",
+    "真空镀": "电镀",
+    "pvd": "电镀",
+    "抛光": "磨光/抛光",
+    "打磨": "磨光/抛光",
+    "磨光": "磨光/抛光",
+    "激光": "激光/蚀刻",
+    "蚀刻": "激光/蚀刻",
+    "焊接": "烧焊",
+    "喷油": "喷砂/喷油",
+    "喷砂": "喷砂/喷油",
+}
+
+VALID_PROCESSES = {"电镀", "电抛", "磨光/抛光", "CNC", "烧焊", "激光/蚀刻", "喷砂/喷油", "其他"}
+
 
 class OCRParseRequest(BaseModel):
     idempotency_key: str
     wecom_user_id: str
-    image_url_or_data_uri: str = Field(..., description="外协送货单图片 URL 或 data:image/jpeg;base64,...")
+    image_url_or_data_uri: str = Field("", description="外协送货单图片 URL 或 data:image/jpeg;base64,...")
     voice_or_text_note: str = Field("", description="外协员语音转文字或补充文字说明")
     auto_send_wecom_card: bool = False
+
+
+def normalize_process_type(raw: str | None) -> str:
+    if not raw:
+        return "其他"
+    val = raw.strip()
+    if val in VALID_PROCESSES:
+        return val
+    low = val.lower()
+    for k, target in PROCESS_NORMALIZE_MAP.items():
+        if k in low:
+            return target
+    return "其他"
+
+
+def parse_note_offline(note: str) -> dict[str, Any]:
+    """离线/无 LLM 密钥时的规则兜底解析（严格防幻觉：缺任何关键字段一律标 missing_fields）。"""
+    text = (note or "").strip()
+    po_m = re.search(r"(SAL-ORD-\d{4}-\d+|PO[-A-Z0-9]+|P\d{5,})", text, re.IGNORECASE)
+    item_m = re.search(r"(DH\d{4,6}[A-Z0-9-]*|RM-[A-Z0-9-]+)", text, re.IGNORECASE)
+    sup_m = re.search(r"(?:发往|收回自|供应商[:：]?|外协厂[:：]?)\s*([\u4e00-\u9fa5A-Za-z0-9]+(?:加工|烧焊|电镀|五金|厂))", text)
+    if not sup_m:
+        sup_m = re.search(r"([\u4e00-\u9fa5A-Za-z0-9]{2,12}(?:电镀加工|打磨加工|激光烧焊|CNC加工))", text)
+    direction = "收回" if ("收回" in text or "退回" in text or "送回" in text) else ("发出" if "发出" in text or "发往" in text else None)
+    qty_m = re.search(r"(?:数量|合格|发出|收回)\s*[:：]?\s*(\d+(?:\.\d+)?)\s*(?:件|pcs|个)?", text, re.IGNORECASE)
+    if not qty_m:
+        qty_m = re.search(r"(\d+(?:\.\d+)?)\s*(?:件|pcs|个)", text, re.IGNORECASE)
+    price_m = re.search(r"单价\s*[:：]?\s*(\d+(?:\.\d+)?)", text)
+    defect_m = re.search(r"(?:不良|脱电|返电)\s*[:：]?\s*(\d+(?:\.\d+)?)", text)
+
+    supplier_val = sup_m.group(1) if sup_m else None
+    text_for_process = text.replace(supplier_val, " ") if supplier_val else text
+    process_raw = None
+    for kw in ("电镀", "电抛", "磨光/抛光", "打磨", "抛光", "CNC", "烧焊", "激光", "蚀刻", "喷砂", "喷油"):
+        if kw.lower() in text_for_process.lower():
+            process_raw = kw
+            break
+
+    warnings: list[str] = []
+    if any(u in text for u in ("对", "套", "串")) and "件" in text:
+        warnings.append("检测到单位混用（件/对/套/串），请人工确认换算口径。")
+
+    return {
+        "sales_order": po_m.group(1) if po_m else None,
+        "parent_item": item_m.group(1) if item_m else None,
+        "component_item": item_m.group(1) if item_m else None,
+        "supplier": sup_m.group(1) if sup_m else None,
+        "process_type": normalize_process_type(process_raw),
+        "direction": direction,
+        "qty": float(qty_m.group(1)) if qty_m else None,
+        "unit_price": float(price_m.group(1)) if price_m else 0.0,
+        "defect_qty": float(defect_m.group(1)) if defect_m else 0.0,
+        "defect_disposition": "退电镀厂脱电" if defect_m else None,
+        "missing_fields": [],
+        "warnings": warnings,
+        "parser_mode": "offline_rule_fallback",
+    }
+
+
+def _apply_clarification_gate(parsed: dict[str, Any]) -> dict[str, Any]:
+    parsed["process_type"] = normalize_process_type(parsed.get("process_type"))
+    required_keys = ["sales_order", "component_item", "supplier", "direction", "qty"]
+    missing = list(set(parsed.get("missing_fields") or []))
+    for k in required_keys:
+        if parsed.get(k) in (None, "", 0):
+            if k not in missing:
+                missing.append(k)
+    parsed["missing_fields"] = sorted(missing)
+    parsed["needs_clarification"] = len(missing) > 0
+    return parsed
 
 
 async def parse_delivery_note_with_vision(
     image_url_or_data_uri: str,
     voice_or_text_note: str = "",
 ) -> dict[str, Any]:
-    """调用兼容 OpenAI 协议的多模态视觉模型，将手写/打印外协送货单解析为结构化 JSON。"""
+    """调用多模态视觉模型解析外协送货单；未配 LLM_API_KEY 且有文字说明时自动走离线防幻觉兜底。"""
     if not settings.llm_api_key:
-        raise RuntimeError("LLM_API_KEY 未配置，请在 .env 中填写多模态模型密钥。")
+        if voice_or_text_note.strip():
+            return _apply_clarification_gate(parse_note_offline(voice_or_text_note))
+        raise RuntimeError("LLM_API_KEY 未配置，请在 .env 中填写多模态模型密钥或提供文字说明。")
 
     user_content: list[dict[str, Any]] = [
         {
             "type": "text",
             "text": f"补充说明（语音/文字）：{voice_or_text_note or '无'}\n请严格按 JSON 格式提取送货单信息。",
-        },
-        {
-            "type": "image_url",
-            "image_url": {"url": image_url_or_data_uri},
-        },
+        }
     ]
+    if image_url_or_data_uri:
+        user_content.append({"type": "image_url", "image_url": {"url": image_url_or_data_uri}})
 
     payload = {
         "model": settings.llm_model_vision,
@@ -77,15 +165,5 @@ async def parse_delivery_note_with_vision(
         content = resp.json()["choices"][0]["message"]["content"]
 
     parsed = json.loads(content)
-
-    # 强制门禁校验：关键字段缺失时阻断自动建草稿，要求人工补充（对应 TEST-02/TEST-03）
-    required_keys = ["sales_order", "component_item", "supplier", "direction", "qty"]
-    missing = list(set(parsed.get("missing_fields") or []))
-    for k in required_keys:
-        if parsed.get(k) in (None, "", 0):
-            if k not in missing:
-                missing.append(k)
-
-    parsed["missing_fields"] = missing
-    parsed["needs_clarification"] = len(missing) > 0
-    return parsed
+    parsed["parser_mode"] = "vision_llm"
+    return _apply_clarification_gate(parsed)

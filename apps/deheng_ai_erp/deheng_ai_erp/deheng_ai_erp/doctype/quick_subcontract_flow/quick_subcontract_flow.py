@@ -175,3 +175,16 @@ def validate_surface_seal_gate(doc, method=None):
         frappe.throw("<br>".join(blockers), title="H03 封样门禁拦截")
     if warnings:
         frappe.msgprint("<br>".join(warnings), title="H03 封样门禁提醒", indicator="orange")
+
+
+def validate_legal_entity_isolation(doc, method=None):
+    """德亨/德瑞斯法定主账隔离校验：禁止将国内非退税/私账标记单据混入德瑞斯外贸法定出口主体。"""
+    remarks = (getattr(doc, "po_no", "") or "") + " " + (getattr(doc, "terms", "") or "")
+    if doc.company == "德瑞斯外贸":
+        for forbidden in ("私账", "体外", "不开票", "现金私收"):
+            if forbidden in remarks:
+                frappe.throw(
+                    f"合规红线拦截：检测到关键词【{forbidden}】，严禁混入【德瑞斯外贸】法定出口退税主账！",
+                    title="法定主账隔离拦截",
+                )
+

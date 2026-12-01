@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 from typing import Optional
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
+from .briefing import build_daily_briefing_report
+from .config import settings
 from .mcp_tools import (
     ReconcileStatementInput,
     SubcontractDraftInput,
@@ -13,10 +16,12 @@ from .mcp_tools import (
     reconcile_vendor_statement,
     reject_subcontract_flow,
 )
-from .wecom_handler import push_daily_overdue_briefing, send_wecom_approval_card
+from .reconcile_parser import parse_vendor_statement_file
 from .vision_ocr import OCRParseRequest, parse_delivery_note_with_vision
+from .wecom_crypto import WXBizMsgCrypt, WeComCryptError
+from .wecom_handler import push_daily_overdue_briefing, send_wecom_approval_card
 
-app = FastAPI(title="Deheng ERPNext AI Native Gateway & MCP Server", version="0.1.0")
+app = FastAPI(title="Deheng ERPNext AI Native Gateway & MCP Server", version="0.3.0")
 
 
 class ApprovalActionPayload(BaseModel):
@@ -25,9 +30,66 @@ class ApprovalActionPayload(BaseModel):
     action: str  # "APPROVE" or "REJECT"
 
 
+def _get_wecom_crypt() -> WXBizMsgCrypt:
+    try:
+        return WXBizMsgCrypt(
+            token=settings.wecom_callback_token,
+            encoding_aes_key=settings.wecom_encoding_aes_key,
+            receive_id=settings.wecom_corp_id,
+        )
+    except WeComCryptError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 @app.get("/health")
 async def health() -> dict[str, str]:
-    return {"status": "ok", "service": "deheng-ai-gateway"}
+    return {"status": "ok", "service": "deheng-ai-gateway", "version": "0.3.0"}
+
+
+@app.get("/wecom/callback", response_class=PlainTextResponse)
+async def api_wecom_verify_url(
+    msg_signature: str = Query(...),
+    timestamp: str = Query(...),
+    nonce: str = Query(...),
+    echostr: str = Query(...),
+):
+    """企业微信后台配置回调 URL 时的 GET 验签与解密回显。"""
+    crypt = _get_wecom_crypt()
+    try:
+        return crypt.verify_url(msg_signature, timestamp, nonce, echostr)
+    except WeComCryptError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+
+@app.post("/wecom/callback")
+async def api_wecom_xml_callback(
+    request: Request,
+    msg_signature: str = Query(...),
+    timestamp: str = Query(...),
+    nonce: str = Query(...),
+):
+    """企业微信加密 XML 事件回调：处理模板卡片按钮（确认入账 / 作废草稿）并幂等驱动 ERPNext。"""
+    crypt = _get_wecom_crypt()
+    body = (await request.body()).decode("utf-8")
+    try:
+        event = crypt.decrypt_xml_message(body, msg_signature, timestamp, nonce)
+    except WeComCryptError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+    event_type = event.get("Event", "")
+    event_key = event.get("EventKey", "")
+    from_user = event.get("FromUserName", "wecom_unknown")
+
+    if event_type == "template_card_event" and "::" in event_key:
+        action, audit_log_name = event_key.split("::", 1)
+        if action == "APPROVE":
+            result = await commit_approved_subcontract_flow(audit_log_name, from_user)
+            return {"handled": True, "event": event_type, "result": result}
+        if action == "REJECT":
+            result = await reject_subcontract_flow(audit_log_name, from_user)
+            return {"handled": True, "event": event_type, "result": result}
+
+    return {"handled": False, "msg_type": event.get("MsgType"), "event": event_type}
 
 
 @app.get("/mcp/wip")
@@ -81,6 +143,41 @@ async def api_reconcile_vendor(payload: ReconcileStatementInput):
     return await reconcile_vendor_statement(payload)
 
 
+@app.post("/mcp/reconcile/vendor-file")
+async def api_reconcile_vendor_file(
+    supplier: str = Form(...),
+    billing_month: str = Form(...),
+    file: UploadFile = File(...),
+):
+    """P03 文件版月结对账：上传外协厂 .xlsx / .csv / HTML伪装.xls 对账单，自动核对差异与脱电扣款。"""
+    raw = await file.read()
+    parsed = parse_vendor_statement_file(raw, filename=file.filename or "")
+    if not parsed["rows"]:
+        return {
+            "status": "parse_failed",
+            "detected_format": parsed["detected_format"],
+            "warnings": parsed["warnings"],
+            "skipped_rows": parsed["skipped_rows"],
+        }
+    reconcile_res = await reconcile_vendor_statement(
+        ReconcileStatementInput(
+            supplier=supplier,
+            billing_month=billing_month,
+            vendor_rows=parsed["rows"],
+        )
+    )
+    return {
+        "status": "ok",
+        "parse_meta": {
+            "detected_format": parsed["detected_format"],
+            "header_row_index": parsed.get("header_row_index"),
+            "parsed_row_count": len(parsed["rows"]),
+            "skipped_row_count": len(parsed["skipped_rows"]),
+        },
+        "reconcile": reconcile_res,
+    }
+
+
 @app.post("/mcp/subcontract/parse-photo")
 async def api_parse_delivery_note_photo(req: OCRParseRequest):
     """拍照/语音解析外协送货单 -> 若缺项则返回澄清提醒，齐全则建 L2 审批草稿并可选推企微卡片。"""
@@ -114,8 +211,18 @@ async def api_parse_delivery_note_photo(req: OCRParseRequest):
     return await api_draft_subcontract(draft_input, send_card=req.auto_send_wecom_card)
 
 
+@app.get("/cron/daily-briefing/preview")
+async def api_preview_daily_briefing(stale_days: int = 3):
+    """预览每日 08:30 三维管理早报（超期订单 + 滞留外协 + 不良率 Top3），无需企微密钥。"""
+    return await build_daily_briefing_report(stale_days=stale_days)
+
+
 @app.post("/cron/daily-briefing")
-async def api_trigger_daily_briefing():
-    wip = await query_order_wip_status(only_overdue=True)
-    result = await push_daily_overdue_briefing(wip["rows"])
-    return {"overdue_count": wip["count"], "wecom_response": result}
+async def api_trigger_daily_briefing(stale_days: int = 3):
+    report = await build_daily_briefing_report(stale_days=stale_days)
+    result = await push_daily_overdue_briefing(markdown_content=report["markdown"])
+    return {
+        "overdue_count": report["overdue_count"],
+        "stale_subcontract_count": report["stale_subcontract_count"],
+        "wecom_response": result,
+    }

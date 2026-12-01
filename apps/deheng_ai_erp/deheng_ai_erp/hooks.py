@@ -20,6 +20,9 @@ after_migrate = ["deheng_ai_erp.setup.apple_hig.apply_apple_hig_defaults"]
 
 doc_events = {
     "Sales Order": {
-        "before_submit": "deheng_ai_erp.deheng_ai_erp.doctype.quick_subcontract_flow.quick_subcontract_flow.validate_surface_seal_gate",
+        "before_submit": [
+            "deheng_ai_erp.deheng_ai_erp.doctype.quick_subcontract_flow.quick_subcontract_flow.validate_surface_seal_gate",
+            "deheng_ai_erp.deheng_ai_erp.doctype.quick_subcontract_flow.quick_subcontract_flow.validate_legal_entity_isolation",
+        ],
     }
 }

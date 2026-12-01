@@ -108,6 +108,7 @@ def apply_apple_hig_defaults():
 
     _ensure_number_cards()
     _ensure_deheng_workspace()
+    _ensure_export_print_format()
     frappe.db.commit()
     frappe.clear_cache()
 
@@ -198,3 +199,75 @@ def _ensure_deheng_workspace():
         }
     )
     ws.insert(ignore_permissions=True)
+
+
+def _ensure_export_print_format():
+    """注册德亨/德瑞斯中英文外贸形式发票与装箱单打印模板（挂载于 Sales Order）。"""
+    pf_name = "德亨外贸形式发票 (Commercial Invoice)"
+    html = """
+<div style="font-family:-apple-system,BlinkMacSystemFont,'PingFang SC',sans-serif;color:#1d1d1f;padding:12px;">
+  <div style="display:flex;justify-content:space-between;border-bottom:2px solid #1d1d1f;padding-bottom:10px;margin-bottom:16px;">
+    <div>
+      <h2 style="margin:0;font-size:20px;">{{ doc.company }}</h2>
+      <div style="font-size:12px;color:#6e6e73;">COMMERCIAL INVOICE / PROFORMA INVOICE · 奢侈品五金配件出口单据</div>
+    </div>
+    <div style="text-align:right;font-size:12px;">
+      <div><b>PO / Order No:</b> {{ doc.name }}</div>
+      <div><b>Date:</b> {{ doc.transaction_date }}</div>
+      <div><b>Currency:</b> {{ doc.currency }}</div>
+    </div>
+  </div>
+  <div style="margin-bottom:14px;font-size:13px;">
+    <b>Customer / Buyer:</b> {{ doc.customer_name or doc.customer }}
+  </div>
+  <table style="width:100%;border-collapse:collapse;font-size:12px;">
+    <thead>
+      <tr style="background:#f5f5f7;border-bottom:1px solid #d2d2d7;">
+        <th style="padding:8px;text-align:left;">Item Code</th>
+        <th style="padding:8px;text-align:left;">Description</th>
+        <th style="padding:8px;text-align:left;">Surface / Swatch</th>
+        <th style="padding:8px;text-align:right;">Qty</th>
+        <th style="padding:8px;text-align:right;">Unit Price ({{ doc.currency }})</th>
+        <th style="padding:8px;text-align:right;">Amount ({{ doc.currency }})</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in doc.items %}
+      <tr style="border-bottom:1px solid #e5e5ea;">
+        <td style="padding:7px;">{{ row.item_code }}</td>
+        <td style="padding:7px;">{{ row.item_name }}</td>
+        <td style="padding:7px;">{{ row.custom_surface_spec or '-' }}</td>
+        <td style="padding:7px;text-align:right;">{{ row.qty }}</td>
+        <td style="padding:7px;text-align:right;">{{ "%.2f"|format(row.rate or 0) }}</td>
+        <td style="padding:7px;text-align:right;">{{ "%.2f"|format(row.amount or 0) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div style="margin-top:16px;text-align:right;font-size:14px;">
+    <b>Grand Total: {{ doc.currency }} {{ "%.2f"|format(doc.grand_total or 0) }}</b>
+  </div>
+  <div style="margin-top:28px;display:flex;justify-content:space-between;font-size:12px;color:#6e6e73;">
+    <div>Authorized Signature (Seller): _____________________</div>
+    <div>Buyer Confirmation: _____________________</div>
+  </div>
+</div>
+""".strip()
+
+    if frappe.db.exists("Print Format", pf_name):
+        frappe.db.set_value("Print Format", pf_name, "html", html)
+        return
+
+    frappe.get_doc(
+        {
+            "doctype": "Print Format",
+            "name": pf_name,
+            "doc_type": "Sales Order",
+            "module": "Deheng AI ERP",
+            "standard": "No",
+            "custom_format": 1,
+            "print_format_type": "Jinja",
+            "html": html,
+        }
+    ).insert(ignore_permissions=True)
+
