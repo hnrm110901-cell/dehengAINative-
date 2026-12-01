@@ -20,11 +20,23 @@
       "reqd": 1
     },
     {
+      "fieldname": "cost_center",
+      "label": "事业部(铜/不锈钢)",
+      "fieldtype": "Link",
+      "options": "Cost Center"
+    },
+    {
+      "fieldname": "is_batch_pool",
+      "label": "合批毛胚发外(多PO共享子件)",
+      "fieldtype": "Check",
+      "default": "0"
+    },
+    {
       "fieldname": "sales_order",
       "label": "销售订单(PO)",
       "fieldtype": "Link",
       "options": "Sales Order",
-      "reqd": 1
+      "reqd": 0
     },
     {
       "fieldname": "parent_item",
@@ -80,8 +92,26 @@
       "fieldtype": "Date"
     },
     {
+      "fieldname": "source_uom",
+      "label": "发收原始单位",
+      "fieldtype": "Select",
+      "options": "件\n串\n米\n对\n套\n条",
+      "default": "件"
+    },
+    {
+      "fieldname": "source_qty",
+      "label": "原始单位数量",
+      "fieldtype": "Float"
+    },
+    {
+      "fieldname": "conversion_factor",
+      "label": "换算系数(转标准件)",
+      "fieldtype": "Float",
+      "default": "1"
+    },
+    {
       "fieldname": "qty",
-      "label": "合格/发出数量",
+      "label": "标准核算数量(件/条)",
       "fieldtype": "Float",
       "reqd": 1
     },
@@ -94,6 +124,14 @@
       "fieldname": "amount",
       "label": "本次加工费(CNY)",
       "fieldtype": "Currency",
+      "read_only": 1
+    },
+    {
+      "fieldname": "accrual_status",
+      "label": "委外成本暂估状态",
+      "fieldtype": "Select",
+      "options": "无需暂估\n已按收回暂估\n已月结冲回",
+      "default": "无需暂估",
       "read_only": 1
     },
     {
@@ -139,7 +177,7 @@
     }
   ],
   "creation": "2026-12-01 00:00:00.000000",
-  "modified": "2026-12-01 06:00:00.000000",
+  "modified": "2026-12-01 07:10:00.000000",
   "modified_by": "Administrator",
   "owner": "Administrator"
 }

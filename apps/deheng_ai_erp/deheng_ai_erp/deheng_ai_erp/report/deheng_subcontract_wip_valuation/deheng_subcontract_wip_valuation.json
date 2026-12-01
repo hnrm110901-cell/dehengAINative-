@@ -1,0 +1,20 @@
+{
+  "doctype": "Report",
+  "name": "Deheng Subcontract WIP Valuation",
+  "report_name": "Deheng Subcontract WIP Valuation",
+  "ref_doctype": "Quick Subcontract Flow",
+  "report_type": "Script Report",
+  "module": "Deheng AI ERP",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "System Manager"},
+    {"role": "Accounts Manager"},
+    {"role": "Manufacturing Manager"},
+    {"role": "Stock Manager"}
+  ],
+  "creation": "2026-12-01 07:10:00.000000",
+  "modified": "2026-12-01 07:10:00.000000",
+  "modified_by": "Administrator",
+  "owner": "Administrator"
+}

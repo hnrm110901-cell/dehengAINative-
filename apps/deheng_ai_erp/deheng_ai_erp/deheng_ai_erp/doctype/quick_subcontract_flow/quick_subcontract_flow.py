@@ -15,15 +15,42 @@ PROCESS_FALLBACK_WAREHOUSE = {
 
 class QuickSubcontractFlow(Document):
     def validate(self):
+        # 1. 合批毛胚发外规则：未勾选合批时强制绑定 PO；勾选合批允许跨 PO 共享毛胚子件
+        if not getattr(self, "is_batch_pool", 0) and not self.sales_order:
+            frappe.throw("非合批毛胚发外单必须绑定【销售订单(PO)】；若为多 PO 通用毛胚合批发外，请勾选【合批毛胚发外】。")
+
+        # 2. 双单位换算防错（覆盖 20串(4200)、1000米 等真实车间场景）
+        source_uom = getattr(self, "source_uom", None) or "件"
+        source_qty = flt(getattr(self, "source_qty", 0))
+        conv = flt(getattr(self, "conversion_factor", 1))
+        if source_uom in ("串", "米") and source_qty > 0:
+            if conv <= 0 or (conv == 1.0 and flt(self.qty) == source_qty):
+                frappe.throw(
+                    f"单位防错拦截：原始单位为【{source_uom}】({source_qty:g}{source_uom})，请明确填写【换算系数(转标准件)】或人工核定标准件数，严禁按 1:1 静默入账。",
+                    title="双单位换算拦截",
+                )
+            if flt(self.qty) <= 0:
+                self.qty = round(source_qty * conv, 4)
+
         if flt(self.qty) <= 0:
-            frappe.throw("发外/收回数量必须大于 0")
+            frappe.throw("发外/收回标准数量必须大于 0")
+
         self.amount = round(flt(self.qty) * flt(self.unit_price), 2)
-        if self.direction == "收回":
+
+        # 3. 委外收回暂估标记（消除跨月集中入账导致的单月毛利剧烈失真）
+        if self.direction == "收回" and self.amount > 0:
+            if getattr(self, "accrual_status", None) != "已月结冲回":
+                self.accrual_status = "已按收回暂估"
+        else:
+            self.accrual_status = "无需暂估"
+
+        if self.direction == "收回" and self.sales_order:
             self._warn_if_over_received()
 
     def on_submit(self):
         self._create_standard_stock_entry()
-        self._refresh_sales_order_progress()
+        if self.sales_order:
+            self._refresh_sales_order_progress()
 
     def on_cancel(self):
         """取消冲红：若关联 Stock Entry 已过账则同步取消，并回刷订单进度。"""
@@ -34,7 +61,8 @@ class QuickSubcontractFlow(Document):
                 se.cancel()
             elif se.docstatus == 0:
                 frappe.delete_doc("Stock Entry", se.name, ignore_permissions=True)
-        self._refresh_sales_order_progress()
+        if self.sales_order:
+            self._refresh_sales_order_progress()
 
     def _warn_if_over_received(self):
         """收回超发提醒：统计同订单同子件同供应商历史发出 vs 收回，防止外协厂虚报数量。"""
@@ -94,6 +122,7 @@ class QuickSubcontractFlow(Document):
             return
 
         s_wh, t_wh = (wip_wh, vendor_wh) if self.direction == "发出" else (vendor_wh, wip_wh)
+        po_tag = self.sales_order or "合批毛胚池"
         se = frappe.get_doc(
             {
                 "doctype": "Stock Entry",
@@ -106,9 +135,10 @@ class QuickSubcontractFlow(Document):
                         "qty": self.qty,
                         "s_warehouse": s_wh,
                         "t_warehouse": t_wh,
+                        "cost_center": getattr(self, "cost_center", None),
                     }
                 ],
-                "remarks": f"由极简外协流转单 {self.name} 自动生成 | PO:{self.sales_order} | {self.supplier} {self.process_type} {self.direction}",
+                "remarks": f"由极简外协流转单 {self.name} 自动生成 | PO:{po_tag} | {self.supplier} {self.process_type} {self.direction}",
             }
         )
         se.insert(ignore_permissions=True)
@@ -155,21 +185,29 @@ class QuickSubcontractFlow(Document):
 
 
 def validate_surface_seal_gate(doc, method=None):
-    """H03 封样门禁：订单提交前检查色板封样状态，严禁将'仅外观确认'升级为量产批准。"""
+    """H03 两级封样门禁：严禁'仅外观确认'或'磨光胚待确认'色板直接提交量产。"""
     blockers = []
     warnings = []
     for row in doc.items:
         spec_name = getattr(row, "custom_surface_spec", None)
         if not spec_name:
             continue
-        scope = frappe.db.get_value("Surface Spec", spec_name, "approval_scope")
-        if scope == "仅外观确认":
+        spec = frappe.db.get_value(
+            "Surface Spec", spec_name, ["approval_scope", "pre_polish_status"], as_dict=True
+        )
+        if not spec:
+            continue
+        if spec.approval_scope == "仅外观确认":
             blockers.append(
                 f"行 {row.idx} ({row.item_code}) 色板 {spec_name} 状态为【仅外观确认】，触发 H03 封样门禁，禁止直接提交量产。"
             )
-        elif scope and scope != "全范围量产封样":
+        elif spec.pre_polish_status == "磨光胚待确认":
+            blockers.append(
+                f"行 {row.idx} ({row.item_code}) 色板 {spec_name} 处于【磨光胚待确认】前置门禁，请确认磨光胚后再提交量产。"
+            )
+        elif spec.approval_scope and spec.approval_scope != "全范围量产封样":
             warnings.append(
-                f"行 {row.idx} ({row.item_code}) 色板 {spec_name} 当前状态为【{scope}】，尚未全范围量产封样。"
+                f"行 {row.idx} ({row.item_code}) 色板 {spec_name} 当前状态为【{spec.approval_scope}】，尚未全范围量产封样。"
             )
     if blockers:
         frappe.throw("<br>".join(blockers), title="H03 封样门禁拦截")
@@ -187,4 +225,3 @@ def validate_legal_entity_isolation(doc, method=None):
                     f"合规红线拦截：检测到关键词【{forbidden}】，严禁混入【德瑞斯外贸】法定出口退税主账！",
                     title="法定主账隔离拦截",
                 )
-

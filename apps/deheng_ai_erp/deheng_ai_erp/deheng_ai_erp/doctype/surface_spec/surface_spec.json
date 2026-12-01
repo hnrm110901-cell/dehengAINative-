@@ -18,6 +18,18 @@
       "reqd": 1
     },
     {
+      "fieldname": "customer_color_alias",
+      "label": "客户色号映射(如 F9038=F1613)",
+      "fieldtype": "Data"
+    },
+    {
+      "fieldname": "pre_polish_status",
+      "label": "磨光胚前置确认状态",
+      "fieldtype": "Select",
+      "options": "无需前置\n磨光胚待确认\n磨光胚已确认",
+      "default": "无需前置"
+    },
+    {
       "fieldname": "physical_swatch_no",
       "label": "实体色板编号",
       "fieldtype": "Data"
@@ -58,7 +70,7 @@
     }
   ],
   "creation": "2026-12-01 00:00:00.000000",
-  "modified": "2026-12-01 06:00:00.000000",
+  "modified": "2026-12-01 07:10:00.000000",
   "modified_by": "Administrator",
   "owner": "Administrator"
 }

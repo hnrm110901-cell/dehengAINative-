@@ -44,6 +44,8 @@ ZH_TRANSLATIONS = {
     "Mold Registry": "模具履历台账",
     "AI Task Audit Log": "AI 门禁审计日志",
     "Deheng Weekly Production Plan": "德亨生产周计划看板",
+    "Deheng Order True Margin": "单笔PO真实毛利穿透表",
+    "Deheng Subcontract WIP Valuation": "外协虚仓在途库存金额表",
 }
 
 NUMBER_CARDS = [
@@ -107,10 +109,27 @@ def apply_apple_hig_defaults():
             ).insert(ignore_permissions=True)
 
     _ensure_number_cards()
+    _ensure_po_accounting_dimension()
     _ensure_deheng_workspace()
     _ensure_export_print_format()
     frappe.db.commit()
     frappe.clear_cache()
+
+
+def _ensure_po_accounting_dimension():
+    """启用 ERPNext 原生 Accounting Dimension (Sales Order / PO)，零重写总账实现单笔 PO 成本归集。"""
+    if not frappe.db.exists("DocType", "Accounting Dimension"):
+        return
+    if frappe.db.exists("Accounting Dimension", {"document_type": "Sales Order"}):
+        return
+    frappe.get_doc(
+        {
+            "doctype": "Accounting Dimension",
+            "document_type": "Sales Order",
+            "label": "销售订单PO",
+            "disabled": 0,
+        }
+    ).insert(ignore_permissions=True)
 
 
 def _ensure_number_cards():
@@ -154,6 +173,8 @@ def _ensure_deheng_workspace():
         {"id": "dh_nc_4", "type": "number_card", "data": {"number_card_name": "AI待企微确认单", "col": 3}},
         {"id": "dh_hdr_1", "type": "header", "data": {"text": "<span class='h4'><b>德亨五金 AI Native 核心工作台</b></span>", "col": 12}},
         {"id": "dh_sc_1", "type": "shortcut", "data": {"shortcut_name": "德亨生产周计划看板", "col": 4}},
+        {"id": "dh_sc_7", "type": "shortcut", "data": {"shortcut_name": "单笔PO真实毛利穿透表", "col": 4}},
+        {"id": "dh_sc_8", "type": "shortcut", "data": {"shortcut_name": "外协虚仓在途库存金额表", "col": 4}},
         {"id": "dh_sc_2", "type": "shortcut", "data": {"shortcut_name": "极简外协流转单", "col": 4}},
         {"id": "dh_sc_3", "type": "shortcut", "data": {"shortcut_name": "不良脱电返电单", "col": 4}},
         {"id": "dh_sc_4", "type": "shortcut", "data": {"shortcut_name": "色板封样台账", "col": 4}},
@@ -162,6 +183,8 @@ def _ensure_deheng_workspace():
     ]
     shortcuts = [
         {"label": "德亨生产周计划看板", "type": "Report", "link_to": "Deheng Weekly Production Plan", "color": "Blue"},
+        {"label": "单笔PO真实毛利穿透表", "type": "Report", "link_to": "Deheng Order True Margin", "color": "Red"},
+        {"label": "外协虚仓在途库存金额表", "type": "Report", "link_to": "Deheng Subcontract WIP Valuation", "color": "Orange"},
         {"label": "极简外协流转单", "type": "DocType", "link_to": "Quick Subcontract Flow", "color": "Green"},
         {"label": "不良脱电返电单", "type": "DocType", "link_to": "Rework Strip Record", "color": "Orange"},
         {"label": "色板封样台账", "type": "DocType", "link_to": "Surface Spec", "color": "Grey"},

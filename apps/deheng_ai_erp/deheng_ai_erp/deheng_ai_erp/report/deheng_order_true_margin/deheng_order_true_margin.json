@@ -1,0 +1,21 @@
+{
+  "doctype": "Report",
+  "name": "Deheng Order True Margin",
+  "report_name": "Deheng Order True Margin",
+  "ref_doctype": "Sales Order",
+  "report_type": "Script Report",
+  "module": "Deheng AI ERP",
+  "is_standard": "Yes",
+  "disabled": 0,
+  "roles": [
+    {"role": "System Manager"},
+    {"role": "Accounts Manager"},
+    {"role": "Accounts User"},
+    {"role": "Manufacturing Manager"},
+    {"role": "Sales Manager"}
+  ],
+  "creation": "2026-12-01 07:10:00.000000",
+  "modified": "2026-12-01 07:10:00.000000",
+  "modified_by": "Administrator",
+  "owner": "Administrator"
+}
